@@ -191,7 +191,7 @@ const CSS = `
 .vd-toast { top:auto; bottom:24px; pointer-events:none; }
 .vd-q { width:64px; height:48px; font-size:1.25rem; }
 .vd-tab button[aria-label^="Cerrar"] { min-width:40px; }
-.vd-pie { position:sticky; bottom:0; z-index:3; background:#fff; margin:1rem -1.2rem -1.2rem; padding:.8rem 1.2rem 1.2rem; border-top:1px solid #f1f5f9; }
+.vd-pie { position:sticky; bottom:0; z-index:3; background:#fff; margin:1.4rem -1.2rem -1.2rem; padding:.8rem 1.2rem 1.2rem; border-top:1px solid #f1f5f9; }
 .vd-pie .vd-go { margin-top:0; }
 @media (min-width:760px) { .vd-bar { display:none; } .vd-main { grid-template-columns:minmax(0,1fr) clamp(280px,34vw,400px); } .vd-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); } }
 @media (max-width:759px) {
@@ -1169,7 +1169,7 @@ export default function Vender() {
                 </>
               )}
 
-              <span className="vd-lbl">{esFamiliar(hoja) ? 'Cantidad por persona / talla' : 'Cantidad por talla'}</span>
+              <span className="vd-lbl">{esFamiliar(hoja) ? 'Cantidad por persona / talla' : (opciones.length === 1 && !opciones[0].clave ? 'Cantidad' : 'Cantidad por talla')}</span>
               {opciones.map(o => {
                 const pr = getEffectivePrice({ ...hoja, talla: o.clave, familia_opcion_key: esFamiliar(hoja) ? o.clave : undefined } as unknown as Producto, 'detal', 0, {}, promo);
                 const q = cants[o.clave] || 0;
