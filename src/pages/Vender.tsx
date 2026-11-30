@@ -1173,9 +1173,17 @@ export default function Vender() {
               {opciones.map(o => {
                 const pr = getEffectivePrice({ ...hoja, talla: o.clave, familia_opcion_key: esFamiliar(hoja) ? o.clave : undefined } as unknown as Producto, 'detal', 0, {}, promo);
                 const q = cants[o.clave] || 0;
+                const itP = { ...hoja, talla: o.clave, familia_opcion_key: esFamiliar(hoja) ? o.clave : undefined } as unknown as Producto;
+                const tope = (t: BuyerType) => { const v = getEffectivePrice(itP, t, 0, {}, promo); return pr > 0 && v > pr ? pr : v; };
+                const pm = bulkActivo ? tope('mayorista') : 0;
+                const p50 = bulkActivo ? tope('50_unidades') : 0;
                 return (
                   <div key={o.clave || 'u'} className="vd-row">
-                    <div><div style={{ fontWeight: 600 }}>{o.texto}</div><div style={{ fontSize: '.8rem', color: '#64748b' }}>{pr > 0 ? `${peso(pr)} al detal` : 'Sin precio'}</div></div>
+                    <div><div style={{ fontWeight: 600 }}>{o.texto}</div>
+                      <div style={{ fontSize: '.8rem', color: '#64748b' }}>{pr > 0 ? `${peso(pr)} al detal` : 'Sin precio'}</div>
+                      {pm > 0 && pm < pr && <div style={{ fontSize: '.8rem', color: '#166534', fontWeight: 600 }}>{peso(pm)} por mayor (desde 6 uds)</div>}
+                      {p50 > 0 && p50 < (pm || pr) && <div style={{ fontSize: '.8rem', color: '#3730a3', fontWeight: 600 }}>{peso(p50)} desde 50 uds</div>}
+                    </div>
                     <div style={{ display: 'flex', alignItems: 'center' }}>
                       <button className="vd-step" onClick={() => setCants(c => ({ ...c, [o.clave]: Math.max(0, (c[o.clave] || 0) - 1) }))}>−</button>
                       <input className="vd-q" type="number" inputMode="numeric" min={0} value={q || ''} placeholder="0" onChange={e => setCants(c => ({ ...c, [o.clave]: Math.max(0, parseInt(e.target.value, 10) || 0) }))} />
