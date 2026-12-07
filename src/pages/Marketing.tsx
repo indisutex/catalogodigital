@@ -120,6 +120,7 @@ export default function Marketing() {
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [toast, setToast] = useState('');
+  const [redes, setRedes] = useState<{ activo: boolean; meta: boolean; tiktok: boolean }>({ activo: false, meta: false, tiktok: false });
   const [cargando, setCargando] = useState(false);
 
   // compositor
@@ -144,7 +145,16 @@ export default function Marketing() {
     setPinErr('');
     const { data } = await supabase.from('bodega_ajustes').select('pin_admin').eq('id', 1).maybeSingle();
     const pinAdmin = (typeof data?.pin_admin === 'string' && data.pin_admin.trim()) || '0000';
-    if (pin.trim() === pinAdmin) { try { localStorage.setItem('mk_auth', 'true'); } catch { /* sin almacenamiento */ } setAuth(true); }
+    if (pin.trim() === pinAdmin) {
+      try { localStorage.setItem('mk_auth', 'true'); } catch { /* sin almacenamiento */ }
+      // Sesión firmada del servidor: la necesitan conectar cuentas y publicar. Si el servidor no tiene redes configuradas, se sigue sin ella.
+      try {
+        const rs = await fetch('/api/social/sesion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin.trim() }) });
+        const js = await rs.json();
+        if (js && js.ok && js.token) sessionStorage.setItem('mk_token', js.token);
+      } catch { /* sin servidor de redes */ }
+      setAuth(true);
+    }
     else setPinErr('PIN incorrecto');
   }
 
@@ -167,6 +177,15 @@ export default function Marketing() {
     setCargando(false);
   }
   useEffect(() => { if (auth) cargar(); }, [auth]);
+  useEffect(() => {
+    if (!auth) return;
+    fetch('/api/social/estado').then(r => r.json()).then(j => setRedes({ activo: !!j.activo, meta: !!j.meta, tiktok: !!j.tiktok })).catch(() => { /* sin servidor */ });
+    // Al volver de Meta o TikTok, avisamos cómo salió la conexión
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('conectado')) { avisar(`Conexión lista: ${q.get('n') || 1} cuenta(s) agregada(s).`); setTab('cuentas'); }
+    else if (q.get('error')) { avisar(`No se pudo conectar: ${q.get('error')}`); setTab('cuentas'); }
+    if (q.get('conectado') || q.get('error')) window.history.replaceState({}, '', '/marketing');
+  }, [auth]);
   useEffect(() => { document.title = 'Marketing · Redes'; }, []);
 
   const cuentasMarca = useMemo(() => cuentas.filter(c => c.tenant_id === marca && c.activa), [cuentas, marca]);
@@ -214,6 +233,10 @@ export default function Marketing() {
     const r = editId ? await supabase.from('social_posts').update(fila).eq('id', editId) : await supabase.from('social_posts').insert(fila);
     setGuardando(false);
     if (r.error) { avisar('No se pudo guardar. Intenta de nuevo.'); return; }
+    if (estado === 'programado' && modo === 'ahora') {
+      const token = sessionStorage.getItem('mk_token');
+      if (token) fetch('/api/social/procesar', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).then(() => cargar()).catch(() => { /* el vigilante lo hará */ });
+    }
     avisar(estado === 'borrador' ? 'Borrador guardado.' : modo === 'ahora' ? 'Publicación enviada a la cola.' : 'Publicación programada.');
     limpiar();
     cargar();
@@ -229,6 +252,17 @@ export default function Marketing() {
   async function borrarPost(p: Post) { if (!window.confirm('¿Eliminar esta publicación?')) return; await supabase.from('social_posts').delete().eq('id', p.id); cargar(); }
 
   // cuentas
+  async function conectar(red: 'meta' | 'tiktok') {
+    const token = sessionStorage.getItem('mk_token');
+    if (!token) { try { localStorage.removeItem('mk_auth'); } catch { /* sin almacenamiento */ } setPinErr('Ingresa el PIN otra vez para conectar cuentas.'); setAuth(false); return; }
+    try {
+      const rs = await fetch('/api/social/conectar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ red, tenant: marca }) });
+      const js = await rs.json();
+      if (rs.status === 401) { sessionStorage.removeItem('mk_token'); try { localStorage.removeItem('mk_auth'); } catch { /* sin almacenamiento */ } setPinErr('Sesión vencida. Ingresa el PIN otra vez.'); setAuth(false); return; }
+      if (!js.ok || !js.url) { avisar(js.error || 'No se pudo iniciar la conexión.'); return; }
+      window.location.href = js.url;
+    } catch { avisar('No hay conexión con el servidor.'); }
+  }
   const [nc, setNc] = useState<{ plataforma: Plataforma; nombre: string; usuario: string }>({ plataforma: 'instagram', nombre: '', usuario: '' });
   async function agregarCuenta(e: React.FormEvent) {
     e.preventDefault();
@@ -296,7 +330,12 @@ export default function Marketing() {
         <div style={{ marginBottom: '1rem' }}>{selectorMarca}</div>
 
         {sinConectar > 0 && (
-          <div className="mk-aviso"><b>Conexión con las redes pendiente.</b> Puedes registrar cuentas, preparar y programar publicaciones desde ya. Quedan en cola y salen a las redes cuando se active la conexión con Instagram, TikTok y Facebook.</div>
+          <div className="mk-aviso">
+            <b>{redes.meta || redes.tiktok ? 'Hay cuentas por conectar.' : 'Conexión con las redes pendiente.'}</b>{' '}
+            {redes.meta || redes.tiktok
+              ? 'Entra a la pestaña Cuentas y usa los botones de Meta o TikTok para conectarlas con el permiso oficial.'
+              : 'Puedes preparar y programar publicaciones desde ya. Salen a las redes cuando se configuren las conexiones oficiales de Meta y TikTok en el servidor.'}
+          </div>
         )}
 
         {tab === 'publicar' && (
@@ -401,9 +440,19 @@ export default function Marketing() {
 
         {tab === 'cuentas' && (
           <>
+            <div className="mk-card" style={{ marginBottom: '1.2rem' }}>
+              <h2 style={{ margin: '0 0 .2rem', fontSize: '1.15rem' }}>Conectar cuentas a {marcaAct.nombre}</h2>
+              <p className="mk-sub" style={{ marginBottom: '.9rem' }}>Inicias sesión en la red y das el permiso oficial. No guardamos tu contraseña.</p>
+              <div className="mk-chips">
+                <button className="mk-btn" style={{ background: '#1877f2' }} disabled={!redes.meta} onClick={() => conectar('meta')}>Conectar Instagram y Facebook</button>
+                <button className="mk-btn" style={{ background: '#111827' }} disabled={!redes.tiktok} onClick={() => conectar('tiktok')}>Conectar TikTok</button>
+              </div>
+              {!redes.meta && !redes.tiktok && <p className="mk-sub" style={{ marginTop: '.7rem' }}>Los botones se activan cuando se configuran las apps de Meta y TikTok en el servidor (guía: <b>docs/REDES_SOCIALES.md</b>).</p>}
+              <p className="mk-sub" style={{ marginTop: '.7rem' }}>Con Meta se traen todas las páginas de Facebook y sus cuentas de Instagram Business. Puedes repetir el proceso para sumar otras cuentas.</p>
+            </div>
             <form className="mk-card" onSubmit={agregarCuenta} style={{ marginBottom: '1.2rem' }}>
-              <h2 style={{ margin: '0 0 .2rem', fontSize: '1.15rem' }}>Agregar cuenta a {marcaAct.nombre}</h2>
-              <p className="mk-sub" style={{ marginBottom: '.9rem' }}>Puedes tener varias cuentas por marca y por red.</p>
+              <h2 style={{ margin: '0 0 .2rem', fontSize: '1.15rem' }}>Registrar una cuenta a mano</h2>
+              <p className="mk-sub" style={{ marginBottom: '.9rem' }}>Solo para llevar el control. Una cuenta registrada a mano no publica hasta conectarla.</p>
               <div className="mk-form">
                 <div><span className="mk-lbl">Red</span>
                   <select className="mk-sel" value={nc.plataforma} onChange={e => setNc({ ...nc, plataforma: e.target.value as Plataforma })}>
