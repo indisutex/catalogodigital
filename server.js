@@ -108,6 +108,27 @@ app.post('/api/leer-pedido', express.json({ limit: '16mb' }), async (req, res) =
   }
 });
 
+// Redes sociales (Instagram, Facebook, TikTok): igual que la IA, el módulo se carga aparte y nunca bloquea el arranque.
+let routerSocial = null;
+app.use('/api/social', async (req, res, next) => {
+  try {
+    if (!routerSocial) {
+      const modulo = await import('./server/social/rutas.js');
+      routerSocial = modulo.crearRouter(express);
+    }
+    return routerSocial(req, res, next);
+  } catch (e) {
+    console.error('Módulo de redes no disponible:', e && e.message ? e.message : e);
+    return res.status(503).json({ ok: false, error: 'Las redes no están disponibles por ahora.' });
+  }
+});
+// El vigilante que publica lo programado arranca solo si las redes están configuradas.
+if (process.env.SOCIAL_ENC_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  import('./server/social/publicador.js')
+    .then(m => m.iniciarPlanificador())
+    .catch(e => console.error('Vigilante de redes no disponible:', e && e.message ? e.message : e));
+}
+
 // Servir archivos estáticos generados por Vite (carpeta dist)
 app.use(express.static(path.join(__dirname, 'dist')));
 
