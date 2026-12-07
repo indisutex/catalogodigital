@@ -23,34 +23,34 @@ const GRUPOS: Grupo[] = [
     { titulo: 'Marketing', texto: 'Publica en Instagram, TikTok y Facebook desde un solo lugar.', ruta: '/marketing', icono: 'mega', color: '#f59e0b', etiqueta: 'Nuevo' }
   ] },
   { nombre: 'Gestión', items: [
-    { titulo: 'Administrador y asesores', texto: 'Productos, precios, pedidos, clientes y panel de asesores de cada marca.', ruta: '/admin', icono: 'tuerca', color: '#94a3b8' },
+    { titulo: 'Administrador', texto: 'Productos, precios, pedidos y panel de asesores.', ruta: '/admin', icono: 'tuerca', color: '#64748b' },
     { titulo: 'Reportes', texto: 'Informe ejecutivo y de asesoras.', ruta: '/reporte', icono: 'grafico', color: '#22c55e' },
     { titulo: 'Catálogo', texto: 'El catálogo digital que ven los clientes.', ruta: '/', icono: 'tienda', color: '#a855f7' }
   ] }
 ];
 
 const CSS = `
-.ac-wrap { min-height:100dvh; background:radial-gradient(1200px 600px at 10% -10%,#4338ca55,transparent),radial-gradient(900px 500px at 100% 0,#db277744,transparent),#0b1020; padding:clamp(1.2rem,4vw,3rem) clamp(1rem,4vw,2.5rem) 3rem; font-family:'Poppins',system-ui,sans-serif; color:#fff; box-sizing:border-box; }
+.ac-wrap { min-height:100dvh; background:radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc; padding:clamp(1.2rem,4vw,3rem) clamp(1rem,4vw,2.5rem) 3rem; font-family:'Poppins',system-ui,sans-serif; color:#0f172a; box-sizing:border-box; }
 .ac-wrap *, .ac-wrap *::before, .ac-wrap *::after { box-sizing:border-box; }
 .ac-in { max-width:1040px; margin:0 auto; }
 .ac-head { margin-bottom:2rem; }
-.ac-kick { display:inline-block; font-size:.75rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#a5b4fc; }
-.ac-wrap h1 { color:#fff !important; -webkit-text-fill-color:#fff; background:none; font-size:clamp(1.9rem,6vw,3rem); line-height:1.1; margin:.4rem 0 .5rem; font-weight:800; letter-spacing:-.02em; }
-.ac-sub { color:#94a3b8; margin:0; font-size:1.02rem; }
-.ac-g { margin-bottom:2rem; }
-.ac-gn { font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#64748b; margin:0 0 .8rem .2rem; }
+.ac-kick { display:inline-block; font-size:.75rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
+.ac-wrap h1 { color:#0f172a !important; -webkit-text-fill-color:#0f172a; background:none; font-size:clamp(1.8rem,5.5vw,2.8rem); line-height:1.12; margin:.7rem 0 .4rem; font-weight:800; letter-spacing:-.02em; }
+.ac-sub { color:#64748b; margin:0; font-size:1.02rem; }
+.ac-g { margin-bottom:1.8rem; }
+.ac-gn { font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#94a3b8; margin:0 0 .8rem .2rem; }
 .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:1rem; }
-.ac-card { position:relative; display:flex; align-items:flex-start; gap:1rem; padding:1.15rem 1.2rem; border-radius:22px; text-decoration:none; color:#fff; background:linear-gradient(180deg,#ffffff14,#ffffff08); border:1px solid #ffffff1f; backdrop-filter:blur(10px); transition:transform .18s,border-color .18s,background .18s,box-shadow .18s; min-height:104px; }
-.ac-card:hover, .ac-card:focus-visible { transform:translateY(-3px); border-color:color-mix(in srgb,var(--c) 70%,#fff0); background:linear-gradient(180deg,#ffffff1f,#ffffff0d); box-shadow:0 14px 34px -14px var(--c); outline:none; }
-.ac-ico { flex:none; width:52px; height:52px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--c) 22%,#0b1020); color:var(--c); border:1px solid color-mix(in srgb,var(--c) 40%,#0000); }
-.ac-ico svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.ac-card { position:relative; display:flex; align-items:center; gap:1rem; padding:1.15rem 1.2rem; border-radius:22px; text-decoration:none; color:#0f172a; background:#fff; border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -14px rgba(15,23,42,.18); transition:transform .18s,box-shadow .18s,border-color .18s; min-height:104px; }
+.ac-card:hover, .ac-card:focus-visible { transform:translateY(-3px); border-color:color-mix(in srgb,var(--c) 45%,#fff); box-shadow:0 14px 30px -14px color-mix(in srgb,var(--c) 60%,#0000); outline:none; }
+.ac-ico { flex:none; width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--c) 14%,#fff); color:var(--c); }
+.ac-ico svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .ac-tx { flex:1; min-width:0; }
-.ac-tx b { display:block; font-size:1.15rem; font-weight:700; margin-bottom:.2rem; }
-.ac-tx span { color:#94a3b8; font-size:.88rem; line-height:1.4; display:block; }
-.ac-arr { align-self:center; color:#64748b; font-size:1.3rem; transition:transform .18s,color .18s; }
-.ac-card:hover .ac-arr { transform:translateX(4px); color:var(--c); }
-.ac-tag { position:absolute; top:.7rem; right:.8rem; background:var(--c); color:#0b1020; font-size:.68rem; font-weight:800; border-radius:999px; padding:.12rem .55rem; }
-.ac-pie { color:#64748b; font-size:.85rem; margin-top:1rem; }
+.ac-tx b { display:block; font-size:1.12rem; font-weight:700; margin-bottom:.15rem; }
+.ac-tx span { color:#64748b; font-size:.88rem; line-height:1.4; display:block; }
+.ac-arr { flex:none; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--c) 12%,#fff); color:var(--c); font-size:1.1rem; transition:transform .18s; }
+.ac-card:hover .ac-arr { transform:translateX(4px); }
+.ac-tag { position:absolute; top:.65rem; right:.75rem; background:var(--c); color:#fff; font-size:.66rem; font-weight:800; border-radius:999px; padding:.12rem .55rem; }
+.ac-pie { color:#94a3b8; font-size:.85rem; margin-top:1rem; }
 @media (max-width:560px) { .ac-grid { grid-template-columns:1fr; } .ac-card { min-height:0; } }
 `;
 
