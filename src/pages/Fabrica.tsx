@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogosMarcas, LOGOS_CSS } from '../components/LogosMarcas';
 import {
@@ -7,6 +7,8 @@ import {
   piezasDePrenda, acomodar, dibujarHoja, dpiSeguro, svgContornos, cargarImagen, rellenarPlantilla,
   type OpcionesEstampado
 } from '../lib/fabrica';
+
+const ProduccionFabrica = lazy(() => import('../components/ProduccionFabrica'));
 
 const COLORES = ['#ffffff', '#fce7f3', '#fde68a', '#bfdbfe', '#bbf7d0', '#e9d5ff', '#fecaca', '#111827'];
 
@@ -22,7 +24,7 @@ function leerArchivo(f: File): Promise<string> {
 }
 
 export default function Fabrica() {
-  const [tab, setTab] = useState<'probador' | 'calandra'>('probador');
+  const [tab, setTab] = useState<'probador' | 'calandra' | 'produccion'>('probador');
   const [sup, setSup] = useState<Superior>('camiseta_corta');
   const [inf, setInf] = useState<Inferior>('short');
   const [talla, setTalla] = useState<Talla>('M');
@@ -166,10 +168,12 @@ export default function Fabrica() {
         <div className="fb-tabs">
           <button className={tab === 'probador' ? 'on' : ''} onClick={() => setTab('probador')}>Probador</button>
           <button className={tab === 'calandra' ? 'on' : ''} onClick={() => setTab('calandra')}>Plantilla para calandra</button>
+          <button className={tab === 'produccion' ? 'on' : ''} onClick={() => setTab('produccion')}>Producción</button>
         </div>
 
         {error && <div className="fb-error" role="alert">{error}</div>}
 
+        {tab === 'produccion' ? <Suspense fallback={<p className="fb-nota">Cargando…</p>}><ProduccionFabrica /></Suspense> : (
         <section className="fb-grid">
           <aside className="fb-card fb-panel">
             <h3>1 · Diseño</h3>
@@ -366,6 +370,7 @@ export default function Fabrica() {
             </div>
           )}
         </section>
+        )}
       </main>
     </div>
   );
@@ -379,6 +384,7 @@ const CSS = `
 .fb-main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
 .fb-hero{margin-bottom:16px}
 .fb-kicker{display:inline-block;background:#fce7f3;color:#db2777;font-weight:600;font-size:.7rem;padding:4px 11px;border-radius:99px;letter-spacing:.04em;text-transform:uppercase}
+.fb-root h3{color:#334155!important;font-family:inherit}
 .fb-root h1{font-size:clamp(1.4rem,3.6vw,1.9rem);font-weight:600;margin:10px 0 6px;color:#0f172a!important}
 .fb-hero p{margin:0;color:#64748b;font-weight:400;font-size:.95rem;max-width:620px}
 .fb-tabs{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}

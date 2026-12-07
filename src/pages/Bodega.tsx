@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { LogosMarcas } from '../components/LogosMarcas';
+import RecepcionBodega from '../components/RecepcionBodega';
 import { supabase } from '../lib/supabase';
 import { estadoDe, estadoBodega } from '../lib/trazabilidadPedido';
 import type { ClaveBodega, EstadoBodega, EstadoPedido } from '../lib/trazabilidadPedido';
@@ -322,7 +323,7 @@ export default function Bodega() {
 
   const [tiendas, setTiendas] = useState<Tienda[]>(TIENDAS_BASE);
   const [tienda, setTienda] = useState<string | null>(null);
-  const [vista, setVista] = useState<'ventas' | 'inicio' | 'envios'>('ventas');
+  const [vista, setVista] = useState<'ventas' | 'inicio' | 'envios' | 'fabrica'>('ventas');
   const [productos, setProductos] = useState<ProductoRef[]>([]);
   const [cargandoProd, setCargandoProd] = useState(false);
   const [conteos, setConteos] = useState<Conteo[]>([]);
@@ -876,6 +877,7 @@ export default function Bodega() {
           <button className={`bd-nb ${vista === 'ventas' ? 'on' : ''}`} onClick={() => { setVista('ventas'); setTienda(null); }}>Ventas{cuentaB('por_alistar') ? ` · ${cuentaB('por_alistar')}` : ''}{nuevasCount > 0 && <i className="bd-punto" />}</button>
           <button className={`bd-nb ${vista === 'inicio' ? 'on' : ''}`} onClick={() => { setVista('inicio'); setTienda(null); }}>Conteo</button>
           <button className={`bd-nb ${vista === 'envios' ? 'on' : ''}`} onClick={() => setVista('envios')}>Envíos{pendientes ? ` · ${pendientes}` : ''}</button>
+          <button className={`bd-nb ${vista === 'fabrica' ? 'on' : ''}`} onClick={() => { setVista('fabrica'); setTienda(null); }}>Fábrica</button>
         </nav>
         <div className="bd-util">
           <button className="bd-nb" onClick={exportar} disabled={conteos.length === 0}>Excel</button>
@@ -1032,6 +1034,13 @@ export default function Bodega() {
         )}
 
         {/* ───────────── ENVÍOS / APROBACIÓN ───────────── */}
+        {vista === 'fabrica' && (
+          <>
+            <h2 className="bd-h2">Fábrica → Bodega</h2>
+            <RecepcionBodega quien={contador.trim() || (esAdmin ? 'Administrador' : 'equipo')} nombreTienda={nombreTienda} />
+          </>
+        )}
+
         {vista === 'envios' && (
           <>
             <h2 className="bd-h2">Envíos a aprobación</h2>
