@@ -17,14 +17,13 @@ const I = {
 const GRUPOS: Grupo[] = [
   { nombre: 'Operación diaria', items: [
     { titulo: 'Vendedor', texto: 'Carga pedidos de WhatsApp, lee chats con IA y comparte la ficha.', ruta: '/vender', icono: 'bolsa', color: '#ec4899' },
-    { titulo: 'Bodega', texto: 'Ventas entrantes, alistamiento, conteo y envíos.', ruta: '/bodega', icono: 'caja', color: '#6366f1' },
-    { titulo: 'Asesores', texto: 'Pedidos, clientes, material de apoyo y ranking.', ruta: '/admin', icono: 'chat', color: '#06b6d4' }
+    { titulo: 'Bodega', texto: 'Ventas entrantes, alistamiento, conteo y envíos.', ruta: '/bodega', icono: 'caja', color: '#6366f1' }
   ] },
   { nombre: 'Crecimiento', items: [
     { titulo: 'Marketing', texto: 'Publica en Instagram, TikTok y Facebook desde un solo lugar.', ruta: '/marketing', icono: 'mega', color: '#f59e0b', etiqueta: 'Nuevo' }
   ] },
   { nombre: 'Gestión', items: [
-    { titulo: 'Administrador', texto: 'Productos, precios, configuración y pedidos de cada marca.', ruta: '/admin', icono: 'tuerca', color: '#94a3b8' },
+    { titulo: 'Administrador y asesores', texto: 'Productos, precios, pedidos, clientes y panel de asesores de cada marca.', ruta: '/admin', icono: 'tuerca', color: '#94a3b8' },
     { titulo: 'Reportes', texto: 'Informe ejecutivo y de asesoras.', ruta: '/reporte', icono: 'grafico', color: '#22c55e' },
     { titulo: 'Catálogo', texto: 'El catálogo digital que ven los clientes.', ruta: '/', icono: 'tienda', color: '#a855f7' }
   ] }
