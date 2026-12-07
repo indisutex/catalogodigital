@@ -830,7 +830,7 @@ export default function Bodega() {
         <style>{CSS}</style>
         <form onSubmit={entrar} className="bd-card" style={{ width: '100%', maxWidth: 380, textAlign: 'center', padding: '2.2rem 1.6rem', borderRadius: 28 }}>
           <div style={{ display: 'flex', justifyContent: 'center', color: '#4f46e5' }}><Ico n="caja" s={48} /></div>
-          <h1 style={{ fontSize: '1.5rem', margin: '.3rem 0 .2rem' }}>Central de operaciones <span style={{ background: '#fde68a', color: '#78350f', borderRadius: 999, padding: '.1rem .6rem', fontSize: '.8rem', verticalAlign: 'middle' }}>🧪 Darwin</span></h1>
+          <h1 style={{ fontSize: '1.5rem', margin: '.3rem 0 .2rem' }}>Central de operaciones</h1>
           <p style={{ color: '#64748b', margin: '0 0 1.2rem' }}>Ingresa tu PIN</p>
           <input className="bd-in" type="password" inputMode="numeric" autoFocus value={pin} onChange={e => setPin(e.target.value)} placeholder="••••" style={{ textAlign: 'center', letterSpacing: '.4em', fontSize: '1.8rem', minHeight: 68 }} />
           {pinError && <p style={{ color: '#dc2626', fontWeight: 600, margin: '.7rem 0 0' }}>{pinError}</p>}
@@ -858,7 +858,6 @@ export default function Bodega() {
             </>
           ) : <span style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}><Ico n="caja" s={24} /> <span className="bd-largo">Central de operaciones</span><span className="bd-corto">Operaciones</span></span>}
           {esAdmin && <span className="bd-badge">Admin</span>}
-          <span className="bd-badge" style={{ background: '#fde68a', color: '#78350f' }}>🧪 Darwin</span>
         </h1>
         <nav className="bd-nav">
           <button className={`bd-nb ${vista === 'ventas' ? 'on' : ''}`} onClick={() => { setVista('ventas'); setTienda(null); }}>Ventas{cuentaB('por_alistar') ? ` · ${cuentaB('por_alistar')}` : ''}{nuevasCount > 0 && <i className="bd-punto" />}</button>
