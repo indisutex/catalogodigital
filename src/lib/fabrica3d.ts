@@ -266,10 +266,27 @@ export class Visor3D {
   configurarModelo(aplicarTodo: boolean) { this.aplicarTodo = aplicarTodo; }
 
   // Carga un modelo 3D propio (.glb): cuerpo, o cuerpo con la ropa ya puesta
-  async cargarModelo(buf: ArrayBuffer): Promise<void> {
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-    const gltf = await new Promise<{ scene: THREE.Group }>((res, rej) => new GLTFLoader().parse(buf, '', res as (g: unknown) => void, rej));
-    const raiz = gltf.scene;
+  async cargarModelo(buf: ArrayBuffer, ext = 'glb'): Promise<void> {
+    let raiz: THREE.Object3D;
+    if (ext === 'obj') {
+      const { OBJLoader } = await import('three/examples/jsm/loaders/OBJLoader.js');
+      raiz = new OBJLoader().parse(new TextDecoder().decode(buf));
+      raiz.traverse(o => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          const sinNormales = !m.geometry.getAttribute('normal');
+          if (sinNormales) m.geometry.computeVertexNormals();
+          m.material = new THREE.MeshStandardMaterial({ color: '#e8b896', roughness: 0.6, metalness: 0, side: THREE.DoubleSide });
+        }
+      });
+    } else if (ext === 'fbx') {
+      const { FBXLoader } = await import('three/examples/jsm/loaders/FBXLoader.js');
+      raiz = new FBXLoader().parse(buf, '');
+    } else {
+      const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+      const gltf = await new Promise<{ scene: THREE.Group }>((res, rej) => new GLTFLoader().parse(buf, '', res as (g: unknown) => void, rej));
+      raiz = gltf.scene;
+    }
     const caja = new THREE.Box3().setFromObject(raiz);
     const tam = caja.getSize(new THREE.Vector3());
     if (!Number.isFinite(tam.y) || tam.y <= 0.0001) throw new Error('El archivo no tiene un modelo visible');

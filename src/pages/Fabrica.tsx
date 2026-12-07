@@ -126,9 +126,10 @@ export default function Fabrica() {
     if (!f || !visorRef.current) return;
     setFallo3d('');
     try {
-      if (!/\.glb$/i.test(f.name)) throw new Error('Sube un archivo .glb. Si tienes .gltf o .fbx, expórtalo como .glb.');
+      const ext = (f.name.match(/\.(glb|obj|fbx)$/i)?.[1] || '').toLowerCase();
+      if (!ext) throw new Error('Sube un archivo .glb, .obj o .fbx.');
       if (f.size > 80 * 1024 * 1024) throw new Error('El modelo pesa más de 80 MB');
-      await visorRef.current.cargarModelo(await f.arrayBuffer());
+      await visorRef.current.cargarModelo(await f.arrayBuffer(), ext);
       setConModelo(true); setVer3d(n => n + 1);
     } catch (e) { setFallo3d(e instanceof Error ? e.message : 'No se pudo abrir el modelo 3D'); }
   };
@@ -292,8 +293,8 @@ export default function Fabrica() {
                         <label className="fb-sw"><input type="checkbox" checked={girar} onChange={e => setGirar(e.target.checked)} /> Girar solo</label>
                         <button className="fb-link" onClick={() => visorRef.current?.vistaFrontal()}>Vista de frente</button>
                         <label className="fb-link" style={{ cursor: 'pointer' }}>
-                          <input type="file" accept=".glb" style={{ display: 'none' }} onChange={e => { subirGLB(e.target.files?.[0]); e.target.value = ''; }} />
-                          {conModelo ? 'Cambiar modelo 3D' : 'Cargar modelo 3D (.glb)'}
+                          <input type="file" accept=".glb,.obj,.fbx" style={{ display: 'none' }} onChange={e => { subirGLB(e.target.files?.[0]); e.target.value = ''; }} />
+                          {conModelo ? 'Cambiar modelo 3D' : 'Cargar modelo 3D (.glb .obj .fbx)'}
                         </label>
                         {conModelo && (
                           <>
