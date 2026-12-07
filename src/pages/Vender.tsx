@@ -238,7 +238,8 @@ const CSS = `
 .vd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
 
 .vd-top b { font-size:1rem; }
-`+estiloLigero('.vd', 15);
+.vd-card { border:1px solid #e2e8f0 !important; border-radius:20px !important; box-shadow:none !important; }
+`+estiloLigero('.vd', 15, '.vd-top');
 
 function textoSobre(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());

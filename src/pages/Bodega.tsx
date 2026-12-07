@@ -312,12 +312,13 @@ const CSS = `
 .bd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
 
 .bd-kpi { border-top:1px solid #e8edf5 !important; }
-.bd-kpi b { font-size:1.7rem; }
+.bd-card, .bd-kpi { border:1px solid #e2e8f0 !important; border-radius:20px !important; box-shadow:none !important; }
+.bd .bd-kpi b { font-size:1.6rem; font-weight:600 !important; }
 .bd-avisar { background:#fff !important; color:#334155 !important; border:1px solid #e8edf5; }
 .bd-h2 { font-size:1.25rem; margin:.2rem 0 .8rem; }
 .bd .bd-top h1 { font-size:1.05rem !important; }
 .bd-avisar button { font-size:.88rem; color:#fff; }
-`+estiloLigero('.bd', 15);
+`+estiloLigero('.bd', 15, '.bd-top');
 
 export default function Bodega() {
   useEscalaPortal(0.86);
