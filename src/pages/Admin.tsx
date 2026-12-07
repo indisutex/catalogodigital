@@ -4946,8 +4946,15 @@ export default function Admin() {
       es_producto_familiar: !!editingProduct.es_producto_familiar,
       precios_familia: preciosFam
     }).eq('id', editingProduct.id);
+    // El modo de stock se guarda aparte para que un error de la base (SQL de stock sin ejecutar) no impida guardar el resto
+    let errorModo = false;
+    if (!error && editingProduct.stock_modo) {
+      const rm = await supabase.from('productos').update({ stock_modo: editingProduct.stock_modo, dias_encargo: editingProduct.dias_encargo || 7 }).eq('id', editingProduct.id);
+      errorModo = Boolean(rm.error);
+    }
     setLoading(false);
     if (error) showToast('Error al actualizar', 'error');
+    else if (errorModo) { showToast('Producto guardado, pero falta ejecutar supabase_stock.sql para guardar el control de stock', 'error'); cargarDatos(); }
     else { showToast('Producto actualizado ✓'); cargarDatos(); }
   };
 
@@ -7797,6 +7804,17 @@ export default function Admin() {
                      <div className="form-field">
                        <label>Stock (Cantidad en inventario)</label>
                        <input type="number" min="0" value={editingProduct.stock || 0} onChange={e => setEditingProduct({ ...editingProduct, stock: parseInt(e.target.value) || 0 })} />
+                     </div>
+                     <div className="form-field">
+                       <label>Control de stock (según Bodega)</label>
+                       <select value={editingProduct.stock_modo || 'libre'} onChange={e => setEditingProduct({ ...editingProduct, stock_modo: e.target.value as 'libre' | 'control' | 'encargo' })}>
+                         <option value="libre">Libre — no controla (como hasta hoy)</option>
+                         <option value="control">Controlado — no vende más de lo disponible</option>
+                         <option value="encargo">Por encargo — vende y avisa los días</option>
+                       </select>
+                       {(editingProduct.stock_modo || 'libre') === 'encargo' && (
+                         <input type="number" min="1" style={{ marginTop: 6 }} value={editingProduct.dias_encargo || 7} onChange={e => setEditingProduct({ ...editingProduct, dias_encargo: parseInt(e.target.value) || 7 })} placeholder="Días estimados" />
+                       )}
                      </div>
                      <div className="form-field">
                        <label>SKU / Referencia</label>

@@ -46,6 +46,8 @@ try {
 }
 
 import { decodeExtraImage, isMediaVideo, getVariantImageUrl } from '../lib/mediaUtils';
+import { cargarStock, repartir, modoDe } from '../lib/stock';
+import type { MapaStock } from '../lib/stock';
 
 const normalizeSlug = (str?: string) => (str || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 
@@ -779,6 +781,13 @@ export default function MenuDigital() {
   
   // Product Detail Popup
   const [detailProduct, setDetailProduct] = useState<Producto | null>(null);
+  const [stockFicha, setStockFicha] = useState<MapaStock | null>(null);
+  useEffect(() => {
+    if (!detailProduct || modoDe(detailProduct) === 'libre') { setStockFicha(null); return; }
+    let vigente = true;
+    cargarStock(detailProduct.tenant_id || getTenantId()).then(m => { if (vigente) setStockFicha(m); });
+    return () => { vigente = false; };
+  }, [detailProduct]);
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [selectedTalla, setSelectedTalla] = useState<string>('');
   const [selectedEstampado, setSelectedEstampado] = useState<string>('');
@@ -1970,6 +1979,19 @@ export default function MenuDigital() {
     setIsSubmittingOrder(true);
 
     try {
+      // Stock real justo antes de confirmar: otra persona pudo comprar lo mismo
+      const stockMapa = await cargarStock(effectiveTenant || getTenantId());
+      const repartoStock = repartir(items.map(it => ({ prod: it as { referencia?: string; stock_modo?: string | null; dias_encargo?: number | null }, talla: String(it.talla || ''), cantidad: it.cantidad })), stockMapa);
+      const sinStock = repartoStock.map((x, i) => ({ x, it: items[i] })).filter(({ x }) => x.bloqueado > 0);
+      if (sinStock.length > 0) {
+        alert('Algunos productos ya no tienen suficiente stock:\n\n' + sinStock.map(({ x, it }) => `• ${it.nombre}${it.talla ? ' (' + it.talla + ')' : ''}: quedan ${Math.max(0, x.disponible)} y pediste ${it.cantidad}`).join('\n') + '\n\nAjusta las cantidades en tu carrito para continuar.');
+        isSubmittingOrderRef.current = false;
+        setIsSubmittingOrder(false);
+        return;
+      }
+      const unidadesEncargo = repartoStock.reduce((a, x) => a + x.encargo, 0);
+      const diasEncargo = repartoStock.reduce((m, x) => (x.encargo > 0 ? Math.max(m, x.dias) : m), 0);
+
       // Construir el mensaje para WhatsApp
       let buyerLabel = '';
       if (buyerType === 'mayorista') buyerLabel = 'Mayorista';
@@ -2044,6 +2066,8 @@ export default function MenuDigital() {
         mensaje += `\n*ENVÍO:* PAGO CONTRA ENTREGA\n\nCancela al momento de recibir tu pedido el valor de las prendas + el costo del envío. ¡Fácil, seguro y sin pagos anticipados!`;
       }
 
+      if (unidadesEncargo > 0) mensaje += `\n\n📦 *Nota:* ${unidadesEncargo} unidad(es) son POR ENCARGO, listas en ~${diasEncargo} días.`;
+
       const numeroWhatsApp = getStoreWhatsAppNumber(formData.telefono);
 
       let orderId = '';
@@ -2065,7 +2089,7 @@ export default function MenuDigital() {
           ? formData.direccion 
           : (metodoRecepcion === 'tienda' ? `Recoger en Tienda (${configuracion?.direccion || 'Sede Principal'})` : '');
 
-        const productosProcesados = items.map(item => {
+        const productosBase = items.map(item => {
           let effectivePrice = getEffectivePrice(item, effectiveCartBuyerType, markupPorcentaje, ajustesProductos, descuentoPromocional);
           const isWholesale = effectiveCartBuyerType === 'mayorista' || isBulkDiscountApplied || buyerType === 'mayorista';
           const isFam = isFamiliarProduct(item);
@@ -2091,6 +2115,15 @@ export default function MenuDigital() {
             _tipo_compra: buyerLabel,
             _departamento: selectedDepartamento || ''
           };
+        });
+        // Lo que no hay en stock se guarda aparte, marcado "por encargo"
+        const productosProcesados = productosBase.flatMap((p, i) => {
+          const rp = repartoStock[i];
+          if (!rp || rp.encargo <= 0) return [p];
+          const partes = [];
+          if (rp.normal > 0) partes.push({ ...p, cantidad: rp.normal });
+          partes.push({ ...p, cantidad: rp.encargo, por_encargo: true, dias_encargo: rp.dias });
+          return partes;
         });
 
         const cedVal = (formData.cedula || '').trim();
@@ -4998,6 +5031,15 @@ export default function MenuDigital() {
                     <h3 className="detail-name" style={{ fontFamily: "'Poppins', sans-serif", fontSize: '1.15rem', fontWeight: 600, color: '#0f172a', margin: 0, lineHeight: 1.25 }}>
                       {toTitleCase(detailProduct.nombre)}
                     </h3>
+                    {(() => {
+                      if (!stockFicha || !detailProduct.referencia) return null;
+                      const ref = String(detailProduct.referencia).trim();
+                      let disp = 0;
+                      stockFicha.forEach((c, k) => { if (k.startsWith(ref + '|')) disp += Math.max(0, c.disponible); });
+                      const encargo = modoDe(detailProduct) === 'encargo';
+                      if (disp > 0) return <span style={{ fontSize: '0.74rem', fontWeight: 500, marginTop: '0.2rem', color: disp > 5 ? '#166534' : '#b45309' }}>{disp > 5 ? 'Disponible' : `Quedan pocas unidades (${disp})`}</span>;
+                      return <span style={{ fontSize: '0.74rem', fontWeight: 500, marginTop: '0.2rem', color: encargo ? '#6d28d9' : '#b91c1c' }}>{encargo ? `Por encargo · listo en ~${detailProduct.dias_encargo || 7} días` : 'Agotado por ahora'}</span>;
+                    })()}
                     {detailProduct.descripcion ? (
                       <span style={{ fontSize: '0.78rem', fontWeight: 400, color: '#64748b', marginTop: '0.18rem', fontFamily: "'Poppins', sans-serif" }}>
                         {toTitleCase(detailProduct.descripcion)}
