@@ -1,5 +1,6 @@
 // Pantalla de accesos: un solo lugar con los botones para entrar a cada parte del sistema.
 import { useEffect } from 'react';
+import { LogosMarcas } from '../components/LogosMarcas';
 
 interface Acceso { titulo: string; texto: string; ruta: string; icono: string; color: string; etiqueta?: string }
 interface Grupo { nombre: string; items: Acceso[] }
@@ -34,22 +35,23 @@ const CSS = `
 .ac-wrap *, .ac-wrap *::before, .ac-wrap *::after { box-sizing:border-box; }
 .ac-in { max-width:1040px; margin:0 auto; }
 .ac-head { margin-bottom:2rem; }
-.ac-kick { display:inline-block; font-size:.75rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
-.ac-wrap h1 { color:#0f172a !important; -webkit-text-fill-color:#0f172a; background:none; font-size:clamp(1.8rem,5.5vw,2.8rem); line-height:1.12; margin:.7rem 0 .4rem; font-weight:800; letter-spacing:-.02em; }
-.ac-sub { color:#64748b; margin:0; font-size:1.02rem; }
+.ac-titulo { display:flex; align-items:center; justify-content:space-between; gap:1.2rem 2rem; flex-wrap:wrap; }
+.ac-kick { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
+.ac-wrap h1 { color:#0f172a !important; -webkit-text-fill-color:#0f172a; background:none; font-size:clamp(1.4rem,3.6vw,1.9rem); line-height:1.2; margin:.7rem 0 .3rem; font-weight:600; letter-spacing:-.01em; }
+.ac-sub { color:#64748b; margin:0; font-size:.92rem; font-weight:400; }
 .ac-g { margin-bottom:1.8rem; }
-.ac-gn { font-size:.78rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:#94a3b8; margin:0 0 .8rem .2rem; }
+.ac-gn { font-size:.74rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:#94a3b8; margin:0 0 .8rem .2rem; }
 .ac-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:1rem; }
 .ac-card { position:relative; display:flex; align-items:center; gap:1rem; padding:1.15rem 1.2rem; border-radius:22px; text-decoration:none; color:#0f172a; background:#fff; border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -14px rgba(15,23,42,.18); transition:transform .18s,box-shadow .18s,border-color .18s; min-height:104px; }
 .ac-card:hover, .ac-card:focus-visible { transform:translateY(-3px); border-color:color-mix(in srgb,var(--c) 45%,#fff); box-shadow:0 14px 30px -14px color-mix(in srgb,var(--c) 60%,#0000); outline:none; }
 .ac-ico { flex:none; width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--c) 14%,#fff); color:var(--c); }
 .ac-ico svg { width:28px; height:28px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .ac-tx { flex:1; min-width:0; }
-.ac-tx b { display:block; font-size:1.12rem; font-weight:700; margin-bottom:.15rem; }
-.ac-tx span { color:#64748b; font-size:.88rem; line-height:1.4; display:block; }
+.ac-tx b { display:block; font-size:1rem; font-weight:600; margin-bottom:.15rem; }
+.ac-tx span { color:#64748b; font-size:.82rem; font-weight:400; line-height:1.45; display:block; }
 .ac-arr { flex:none; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--c) 12%,#fff); color:var(--c); font-size:1.1rem; transition:transform .18s; }
 .ac-card:hover .ac-arr { transform:translateX(4px); }
-.ac-tag { position:absolute; top:.65rem; right:.75rem; background:var(--c); color:#fff; font-size:.66rem; font-weight:800; border-radius:999px; padding:.12rem .55rem; }
+.ac-tag { position:absolute; top:.65rem; right:.75rem; background:var(--c); color:#fff; font-size:.64rem; font-weight:600; border-radius:999px; padding:.12rem .55rem; }
 .ac-pie { color:#94a3b8; font-size:.85rem; margin-top:1rem; }
 @media (max-width:560px) { .ac-grid { grid-template-columns:1fr; } .ac-card { min-height:0; } }
 `;
@@ -62,7 +64,10 @@ export default function Accesos() {
       <div className="ac-in">
         <header className="ac-head">
           <span className="ac-kick">Central de operaciones</span>
-          <h1>¿A dónde quieres entrar?</h1>
+          <div className="ac-titulo">
+            <h1>¿A dónde quieres entrar?</h1>
+            <LogosMarcas tamano={56} />
+          </div>
           <p className="ac-sub">Todos los accesos de tus marcas en un solo lugar.</p>
         </header>
         {GRUPOS.map(g => (

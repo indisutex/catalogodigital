@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
 import { estadoDe, estadoBodega } from '../lib/trazabilidadPedido';
 import type { ClaveBodega, EstadoBodega, EstadoPedido } from '../lib/trazabilidadPedido';
@@ -295,6 +296,17 @@ const CSS = `
   .bd-ventas { grid-template-columns:minmax(0,1fr); }
   .bd-avisar { flex-wrap:wrap; }
 }
+
+/* Estilo portal: encabezado claro y fondo suave (igual que Accesos) */
+.bd { background:radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc; background-attachment:fixed; }
+.bd-top { background:rgba(255,255,255,.92); backdrop-filter:blur(12px); color:#0f172a; border-bottom:1px solid #e8edf5; }
+.bd-top h1 { color:#0f172a; }
+.bd-nb { background:#f1f5f9; color:#334155; }
+.bd-nb.on { background:#0f172a; color:#fff; }
+.bd-nb.ok { background:#10b981; color:#fff; }
+.bd-nb:hover:not(.on) { background:#e2e8f0; }
+.bd-card, .bd-kpi { border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -14px rgba(15,23,42,.18); }
+.bd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
 `;
 
 export default function Bodega() {
@@ -826,11 +838,12 @@ export default function Bodega() {
   // ───────────── Pantalla de PIN ─────────────
   if (!autenticado) {
     return (
-      <div className="bd" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', background: 'linear-gradient(160deg,#0f172a,#312e81)' }}>
+      <div className="bd" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
         <style>{CSS}</style>
         <form onSubmit={entrar} className="bd-card" style={{ width: '100%', maxWidth: 380, textAlign: 'center', padding: '2.2rem 1.6rem', borderRadius: 28 }}>
-          <div style={{ display: 'flex', justifyContent: 'center', color: '#4f46e5' }}><Ico n="caja" s={48} /></div>
-          <h1 style={{ fontSize: '1.5rem', margin: '.3rem 0 .2rem' }}>Central de operaciones</h1>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><LogosMarcas tamano={44} /></div>
+          <span className="bd-pk">Bodega</span>
+          <h1 style={{ fontSize: '1.4rem', margin: '.6rem 0 .2rem', fontWeight: 600 }}>Central de operaciones</h1>
           <p style={{ color: '#64748b', margin: '0 0 1.2rem' }}>Ingresa tu PIN</p>
           <input className="bd-in" type="password" inputMode="numeric" autoFocus value={pin} onChange={e => setPin(e.target.value)} placeholder="••••" style={{ textAlign: 'center', letterSpacing: '.4em', fontSize: '1.8rem', minHeight: 68 }} />
           {pinError && <p style={{ color: '#dc2626', fontWeight: 600, margin: '.7rem 0 0' }}>{pinError}</p>}

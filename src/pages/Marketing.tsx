@@ -2,6 +2,7 @@
 // para Instagram, TikTok y Facebook, por marca. Las llaves de las redes NUNCA se guardan aquí:
 // la publicación real se activa cuando se conecta el proveedor en el servidor.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
 
 type Plataforma = 'instagram' | 'facebook' | 'tiktok';
@@ -93,6 +94,15 @@ const CSS = `
 .mk-acc { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:.9rem; }
 .mk-cu { display:flex; align-items:center; gap:.8rem; background:#fff; border-radius:18px; padding:.9rem 1rem; box-shadow:0 1px 3px rgba(15,23,42,.08); }
 .mk-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.7rem; align-items:end; }
+.mk { background:radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc; background-attachment:fixed; }
+.mk-top { background:rgba(255,255,255,.92); backdrop-filter:blur(12px); color:#0f172a; border-bottom:1px solid #e8edf5; padding-bottom:.7rem; position:sticky; top:0; z-index:20; }
+.mk-top h1 { color:#0f172a !important; -webkit-text-fill-color:#0f172a; }
+.mk-top a, .mk-link { color:#4f46e5; }
+.mk-tabs { margin-top:.7rem; }
+.mk-tab { color:#475569; background:#f1f5f9; border-radius:999px; padding:.55rem 1.1rem; }
+.mk-tab.on { background:#0f172a; color:#fff; }
+.mk-login { background:radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc; }
+.mk-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
 .mk-toast { position:fixed; left:50%; transform:translateX(-50%); bottom:1.2rem; background:#0f172a; color:#fff; padding:.8rem 1.2rem; border-radius:14px; z-index:50; max-width:92vw; font-weight:600; }
 .mk-pie { position:sticky; bottom:0; background:#fff; border-top:1px solid #e2e8f0; padding:.8rem 0 0; margin-top:1.1rem; display:flex; gap:.6rem; flex-wrap:wrap; }
 .mk-pie .mk-btn { flex:1 1 140px; }
@@ -237,8 +247,9 @@ export default function Marketing() {
       <div className="mk-login">
         <style>{CSS}</style>
         <form onSubmit={entrar} className="mk-card" style={{ width: '100%', maxWidth: 380, textAlign: 'center', padding: '2rem 1.5rem', borderRadius: 28 }}>
-          <div style={{ fontSize: '2.6rem' }}>📣</div>
-          <h1 style={{ margin: '.3rem 0 .2rem', fontSize: '1.5rem' }}>Marketing · Redes</h1>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><LogosMarcas tamano={44} /></div>
+          <span className="mk-pk">Marketing</span>
+          <h1 style={{ margin: '.6rem 0 .2rem', fontSize: '1.4rem', fontWeight: 600 }}>Redes sociales</h1>
           <p className="mk-sub" style={{ marginBottom: '1.2rem' }}>Ingresa el PIN de administrador</p>
           <input className="mk-in" type="password" inputMode="numeric" autoFocus value={pin} onChange={e => setPin(e.target.value)} placeholder="••••" style={{ textAlign: 'center', letterSpacing: '.4em', fontSize: '1.7rem', minHeight: 64 }} />
           {pinErr && <p className="mk-err">{pinErr}</p>}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
 import { getEffectivePrice } from '../context/CartContext';
 import type { BuyerType } from '../context/CartContext';
@@ -216,6 +217,17 @@ const CSS = `
   .vd-toast { bottom:96px; width:calc(100% - 1.6rem); text-align:center; }
   .vd-bar { padding-bottom:calc(.7rem + env(safe-area-inset-bottom)); }
 }
+
+/* Estilo portal: encabezado claro y fondo suave (igual que Accesos) */
+.vd { background:radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc; background-attachment:fixed; }
+.vd-top { background:rgba(255,255,255,.92); backdrop-filter:blur(12px); color:#0f172a; border-bottom:1px solid #e8edf5; }
+.vd-top b { color:#0f172a; }
+.vd-top small { color:#64748b; }
+.vd-nb { background:#f1f5f9; color:#334155; }
+.vd-nb.on { background:#0f172a; color:#fff; }
+.vd-nb:hover:not(.on) { background:#e2e8f0; }
+.vd-card { border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -14px rgba(15,23,42,.18); }
+.vd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
 `;
 
 function textoSobre(hex: string): string {
@@ -942,10 +954,12 @@ export default function Vender() {
     const asesoresMarca = marca ? porMarca.get(marca) || [] : [];
     const im = marca ? info(marca) : null;
     return (
-      <div className="vd" style={{ ...raiz, ['--c' as string]: '#4f46e5', ['--t' as string]: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', background: 'linear-gradient(160deg,#0f172a,#312e81)' }}>
+      <div className="vd" style={{ ...raiz, ['--c' as string]: '#4f46e5', ['--t' as string]: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
         <style>{CSS}</style>
         <div className="vd-card" style={{ width: '100%', maxWidth: marca ? 520 : 680, padding: '1.8rem 1.4rem', borderRadius: 28 }}>
-          <h1 style={{ fontSize: '1.5rem', margin: '0 0 .2rem', textAlign: 'center', color: '#0f172a' }}>Nuevo pedido</h1>
+          {!marca && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '.9rem' }}><LogosMarcas tamano={44} /></div>}
+          <div style={{ textAlign: 'center' }}><span className="vd-pk">Vendedor</span></div>
+          <h1 style={{ fontSize: '1.4rem', margin: '.5rem 0 .2rem', textAlign: 'center', color: '#0f172a', fontWeight: 600 }}>Nuevo pedido</h1>
           <p style={{ color: '#64748b', textAlign: 'center', margin: '0 0 1.2rem' }}>
             {elegido ? `Hola ${elegido.nombre.split(' ')[0]}, ingresa tu PIN` : marca ? 'Elige tu nombre' : '¿De qué marca eres?'}
           </p>
@@ -1084,8 +1098,8 @@ export default function Vender() {
           <span className="tx"><b>{config.nombre_negocio || 'Nuevo pedido'}</b><small>Asesor: {asesor.nombre}</small></span>
         </span>
         <nav className="vd-navtop">
-          <button className="vd-nb" onClick={() => setVista('nuevo')} style={vista === 'nuevo' ? { background: '#fff', color: '#0f172a' } : undefined}>Nuevo pedido</button>
-          <button className="vd-nb" onClick={() => setVista('lista')} style={vista === 'lista' ? { background: '#fff', color: '#0f172a' } : undefined}><span className="largo">Pedidos solicitados manuales</span><span className="corto">Pedidos manuales</span></button>
+          <button className={`vd-nb ${vista === 'nuevo' ? 'on' : ''}`} onClick={() => setVista('nuevo')}>Nuevo pedido</button>
+          <button className={`vd-nb ${vista === 'lista' ? 'on' : ''}`} onClick={() => setVista('lista')}><span className="largo">Pedidos solicitados manuales</span><span className="corto">Pedidos manuales</span></button>
         </nav>
         <button className="vd-nb vd-salir" onClick={salir}>Salir</button>
       </header>

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase, getTenantId, setTenantId } from '../lib/supabase';
 import type { Pedido, Asesor, Configuracion } from '../types';
+import { LogosMarcas } from '../components/LogosMarcas';
 import { InformeAsesorasDiario, DesplegableInforme } from '../components/InformeAsesorasDiario';
 import { Lock, RefreshCw, ShieldCheck, KeyRound } from 'lucide-react';
 import { accesoVigente, verificarPinInforme, cambiarPinInforme } from '../lib/informeAcceso';
@@ -155,7 +156,7 @@ export default function ReporteEjecutivo() {
     return (
       <div style={{
         minHeight: '100vh',
-        background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+        background: 'radial-gradient(900px 480px at 0% -10%,#fbcfe8aa,transparent),radial-gradient(900px 480px at 100% 0,#c7d2feaa,transparent),#f8fafc',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -169,23 +170,11 @@ export default function ReporteEjecutivo() {
           borderRadius: '24px',
           padding: '2.5rem 2rem',
           boxShadow: '0 20px 40px -10px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05)',
-          border: '1.5px solid #fbcfe8',
+          border: '1px solid #e8edf5',
           textAlign: 'center'
         }}>
-          <div style={{
-            width: '68px',
-            height: '68px',
-            borderRadius: '50%',
-            background: '#fdf2f8',
-            color: '#db2777',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 1.25rem auto',
-            boxShadow: '0 8px 18px rgba(219, 39, 119, 0.2)'
-          }}>
-            <Lock size={32} />
-          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}><LogosMarcas tamano={44} /></div>
+          <span style={{ display: 'inline-block', fontSize: '.72rem', fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: '#db2777', background: '#fce7f3', padding: '.25rem .7rem', borderRadius: 999, marginBottom: '.6rem' }}><Lock size={11} style={{ verticalAlign: '-1px' }} /> Reportes</span>
 
           <h2 style={{ margin: '0 0 0.4rem 0', fontSize: '1.35rem', fontWeight: 600, color: '#0f172a' }}>
             Informe Ejecutivo de Auditoría
