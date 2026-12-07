@@ -22,6 +22,8 @@ export interface Producto {
   estampados?: string;
   created_at: string;
   oculto?: boolean;
+  stock_modo?: 'libre' | 'control' | 'encargo';
+  dias_encargo?: number;
   descuento?: number;
   es_producto_familiar?: boolean;
   precios_familia?: {

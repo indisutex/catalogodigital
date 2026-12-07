@@ -11,6 +11,8 @@ import { vistaDePedido, imagenDeEstampado, lineasPagoDe } from '../lib/pedidosMa
 import type { GrupoPago } from '../lib/trazabilidadPedido';
 import { compressImage } from '../lib/imageCompression';
 import { iaDisponible, leerConIA, prepararImagen, armarRevision, MAX_CAPTURAS } from '../lib/leerPedido';
+import { cargarStock, repartir, textoStock } from '../lib/stock';
+import type { MapaStock } from '../lib/stock';
 import type { ImagenIA, IaRevision, IaLinea } from '../lib/leerPedido';
 
 // Vendedor general: entra con su PIN y puede vender para cualquier marca
@@ -286,6 +288,7 @@ export default function Vender() {
     const id = activo.id;
     setBorradores(bs => bs.map(b => (b.id === id ? { ...b, f: typeof u === 'function' ? u(b.f) : u } : b)));
   };
+  const [stockMapa, setStockMapa] = useState<MapaStock | null>(null);
   const [hoja, setHoja] = useState<Producto | null>(null);
   const [cants, setCants] = useState<Record<string, number>>({});
   const [est, setEst] = useState('');
@@ -343,6 +346,7 @@ export default function Vender() {
     let vigente = true;
     setCargando(true);
     (async () => {
+      cargarStock(asesor.tenant_id).then(m => { if (vigente) setStockMapa(m); });
       const { data: cfg } = await supabase.from('configuracion').select('*').eq('tenant_id', asesor.tenant_id).limit(1).maybeSingle();
       const todos: Producto[] = [];
       for (let d = 0; d < 20000; d += 1000) {
@@ -618,6 +622,11 @@ export default function Vender() {
     const elegidas = opciones.filter(o => (cants[o.clave] || 0) > 0);
     if (elegidas.length === 0) return mostrar('error', 'Pon la cantidad de al menos una talla');
     if (estampadosDe(hoja).length > 0 && !est) return mostrar('error', 'Elige el estampado');
+    {
+      const simulado = [...lineas.map(l => ({ prod: l.prod, talla: l.talla, cantidad: l.cantidad })), ...elegidas.map(o => ({ prod: hoja, talla: o.clave, cantidad: cants[o.clave] || 0 }))];
+      const mal = repartir(simulado, stockMapa).filter(x => x.bloqueado > 0);
+      if (mal.length > 0) return mostrar('error', `Sin stock suficiente: solo hay ${Math.max(0, mal[0].disponible)} de ${hoja.nombre}${mal[0].linea.talla ? ' · ' + mal[0].linea.talla : ''}`, 5000);
+    }
     setLineas(prev => {
       const sig = [...prev];
       for (const o of elegidas) {
@@ -662,12 +671,23 @@ export default function Vender() {
     if (lineas.length === 0) return mostrar('error', 'El pedido está vacío');
 
     setGuardando(true);
-    const metodoPago = f.pago === 'transferencia' ? '[ Transferencia Bancaria ]' : '[ Pago Contra Entrega ]';
+    // Se vuelve a mirar el stock justo antes de guardar: otra asesora pudo haber vendido lo mismo
+    const mapaFresco = await cargarStock(asesor.tenant_id);
+    setStockMapa(mapaFresco);
+    const reparto = repartir(lineas, mapaFresco);
+    const sinStock = reparto.filter(x => x.bloqueado > 0);
+    if (sinStock.length > 0) {
+      setGuardando(false);
+      return mostrar('error', 'Sin stock suficiente: ' + sinStock.map(x => `${x.linea.prod.nombre}${x.linea.talla ? ' ' + x.linea.talla : ''} (hay ${Math.max(0, x.disponible)}, pides ${x.linea.cantidad})`).join(' · '), 8000);
+    }
+    const unidadesEncargo = reparto.reduce((s, x) => s + x.encargo, 0);
+    const diasEncargo = reparto.reduce((m, x) => (x.encargo > 0 ? Math.max(m, x.dias) : m), 0);
+ = f.pago === 'transferencia' ? '[ Transferencia Bancaria ]' : '[ Pago Contra Entrega ]';
     const metodoEnvio = f.recepcion === 'tienda' ? `Recoger en Tienda (${config.direccion || 'Sede Principal'})` : 'Envío a domicilio';
-    const productosGuardar = lineas.map(l => {
+    const productosGuardar = reparto.flatMap(({ linea: l, normal, encargo, dias }) => {
       const precio = precioLinea(l, tier);
       const detal = getEffectivePrice(itemDe(l), 'detal', 0, {}, promo);
-      return {
+      const base = {
         ...l.prod,
         imagen_url: imagenDeEstampado(l.prod, l.estampado) || l.prod.imagen_url,
         cantidad: l.cantidad,
@@ -683,6 +703,10 @@ export default function Vender() {
         _tipo_compra: tipoCompra,
         _departamento: f.depto || ''
       };
+      const partes = [];
+      if (normal > 0) partes.push({ ...base, cantidad: normal });
+      if (encargo > 0) partes.push({ ...base, cantidad: encargo, por_encargo: true, dias_encargo: dias });
+      return partes;
     });
 
     let dir = f.recepcion === 'tienda' ? `Recoger en Tienda (${config.direccion || 'Sede Principal'})` : f.direccion.trim() + (f.barrio.trim() ? `, Barrio ${f.barrio.trim()}` : '');
@@ -713,7 +737,7 @@ export default function Vender() {
         estado: f.pago === 'contra_entrega' ? 'contra_entrega' : 'pendiente',
         usuario: `Asesor ${asesor.nombre}`,
         fecha: new Date().toISOString(),
-        accion: 'Pedido manual cargado por el asesor'
+        accion: 'Pedido manual cargado por el asesor' + (unidadesEncargo > 0 ? ` · ${unidadesEncargo} uds POR ENCARGO (~${diasEncargo} días)` : '')
       }]
     };
 
@@ -1234,6 +1258,7 @@ export default function Vender() {
                   <div key={o.clave || 'u'} className="vd-row">
                     <div><div style={{ fontWeight: 600 }}>{o.texto}</div>
                       <div style={{ fontSize: '.8rem', color: '#64748b' }}>{pr > 0 ? `${peso(pr)} al detal` : 'Sin precio'}</div>
+                      {(() => { const t = textoStock(stockMapa, hoja, o.clave); return t ? <div style={{ fontSize: '.78rem', fontWeight: 500, color: t.tono === 'ok' ? '#166534' : t.tono === 'poco' ? '#b45309' : t.tono === 'encargo' ? '#6d28d9' : '#b91c1c' }}>{t.texto}</div> : null; })()}
                       {pm > 0 && pm < pr && <div style={{ fontSize: '.8rem', color: '#166534', fontWeight: 600 }}>{peso(pm)} por mayor (desde 6 uds)</div>}
                       {p50 > 0 && p50 < (pm || pr) && <div style={{ fontSize: '.8rem', color: '#3730a3', fontWeight: 600 }}>{peso(p50)} desde 50 uds</div>}
                     </div>
