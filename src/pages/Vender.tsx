@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { estiloLigero } from '../lib/estiloPortal';
 import { getEffectivePrice } from '../context/CartContext';
 import type { BuyerType } from '../context/CartContext';
 import type { Producto } from '../types';
@@ -234,7 +235,9 @@ const CSS = `
 .vd-nb:hover:not(.on) { background:#e2e8f0; }
 .vd-card { border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -14px rgba(15,23,42,.18); }
 .vd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
-`;
+
+.vd-top b { font-size:1rem; }
+`+estiloLigero('.vd', 15);
 
 function textoSobre(hex: string): string {
   const m = /^#?([0-9a-f]{6})$/i.exec((hex || '').trim());

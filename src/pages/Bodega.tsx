@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { LogosMarcas } from '../components/LogosMarcas';
 import RecepcionBodega from '../components/RecepcionBodega';
 import { supabase } from '../lib/supabase';
+import { estiloLigero } from '../lib/estiloPortal';
 import { estadoDe, estadoBodega } from '../lib/trazabilidadPedido';
 import type { ClaveBodega, EstadoBodega, EstadoPedido } from '../lib/trazabilidadPedido';
 import { vistaDePedido } from '../lib/pedidosManuales';
@@ -308,7 +309,14 @@ const CSS = `
 .bd-nb:hover:not(.on) { background:#e2e8f0; }
 .bd-card, .bd-kpi { border:1px solid #e8edf5; box-shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -14px rgba(15,23,42,.18); }
 .bd-pk { display:inline-block; font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#db2777; background:#fce7f3; padding:.25rem .7rem; border-radius:999px; }
-`;
+
+.bd-kpi { border-top:1px solid #e8edf5 !important; }
+.bd-kpi b { font-size:1.7rem; }
+.bd-avisar { background:#fff !important; color:#334155 !important; border:1px solid #e8edf5; }
+.bd-h2 { font-size:1.25rem; margin:.2rem 0 .8rem; }
+.bd-top h1 { font-size:1.05rem !important; }
+.bd-avisar button { font-size:.88rem; }
+`+estiloLigero('.bd', 15);
 
 export default function Bodega() {
   const [autenticado, setAutenticado] = useState(() => {

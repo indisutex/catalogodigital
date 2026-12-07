@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
+import { estiloLigero } from '../lib/estiloPortal';
 
 type Plataforma = 'instagram' | 'facebook' | 'tiktok';
 type EstadoPost = 'borrador' | 'programado' | 'publicando' | 'publicado' | 'error' | 'cancelado';
@@ -108,7 +109,7 @@ const CSS = `
 .mk-pie .mk-btn { flex:1 1 140px; }
 .mk-login { min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:1rem; background:linear-gradient(160deg,#0f172a,#312e81); font-family:'Poppins',system-ui,sans-serif; }
 @media (max-width:860px) { .mk-grid { grid-template-columns:1fr; } .mk-post { flex-direction:column; } .mk-post .mk-thumb { width:100%; height:180px; } }
-`;
+`+estiloLigero('.mk', 15);
 
 export default function Marketing() {
   const [auth, setAuth] = useState(() => { try { return localStorage.getItem('mk_auth') === 'true'; } catch { return false; } });
