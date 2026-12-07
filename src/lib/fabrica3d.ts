@@ -158,6 +158,8 @@ export class Visor3D {
 
   private cont: HTMLElement;
 
+  alFallar?: (msg: string) => void;
+
   constructor(cont: HTMLElement) {
     this.cont = cont;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -171,9 +173,11 @@ export class Visor3D {
     this.renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;';
     cont.style.position = 'relative';
 
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    this.escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
+    try {
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      pm.dispose();
+    } catch { /* GPU sin soporte: se usa solo la luz directa */ }
 
     const sol = new THREE.DirectionalLight(0xffffff, 1.6);
     sol.position.set(60, 190, 120);
@@ -210,9 +214,11 @@ export class Visor3D {
     this.ajustar();
     const bucle = () => {
       this.raf = requestAnimationFrame(bucle);
-      this.controles.update();
-      this.renderer.render(this.escena, this.camara);
-      this.ubicarEtiquetas();
+      try {
+        this.controles.update();
+        this.renderer.render(this.escena, this.camara);
+        this.ubicarEtiquetas();
+      } catch (e) { cancelAnimationFrame(this.raf); console.error(e); this.alFallar?.(e instanceof Error ? e.message : 'error'); }
     };
     bucle();
   }

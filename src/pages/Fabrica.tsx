@@ -109,13 +109,16 @@ export default function Fabrica() {
     setFallo3d('');
     import('../lib/fabrica3d').then(m => {
       if (!vivo || !contRef.current) return;
-      try { visorRef.current = new m.Visor3D(contRef.current); } catch (e) { setFallo3d('Tu navegador no pudo abrir el visor 3D.'); setVista3d(false); }
+      try { visorRef.current = new m.Visor3D(contRef.current); visorRef.current.alFallar = msg => { setFallo3d('El visor 3D falló en este equipo (' + msg + '). Usa la vista Ilustrado.'); setVista3d(false); }; } catch (e) { setFallo3d('Tu navegador no pudo abrir el visor 3D.'); setVista3d(false); }
     }).catch(() => { setFallo3d('No se pudo cargar el visor 3D.'); setVista3d(false); });
     return () => { vivo = false; visorRef.current?.dispose(); visorRef.current = null; setConModelo(false); };
   }, [usa3d]);
   useEffect(() => {
     if (!usa3d) return;
-    const t = window.setTimeout(() => { visorRef.current?.configurarModelo(aplicarTodo); visorRef.current?.actualizar({ talla, sup, inf, op: opciones, medidas: verMedidas, tono, girar }); }, 60);
+    const t = window.setTimeout(() => {
+      try { visorRef.current?.configurarModelo(aplicarTodo); visorRef.current?.actualizar({ talla, sup, inf, op: opciones, medidas: verMedidas, tono, girar }); }
+      catch (e) { console.error(e); setFallo3d('El visor 3D falló en este equipo (' + (e instanceof Error ? e.message : 'error') + '). Usa la vista Ilustrado.'); setVista3d(false); }
+    }, 60);
     return () => window.clearTimeout(t);
   }, [usa3d, talla, sup, inf, opciones, verMedidas, tono, girar, aplicarTodo, ver3d]);
 
