@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEscalaPortal } from '../lib/escalaPortal';
 import { supabase } from '../lib/supabase';
 import { estiloLigero } from '../lib/estiloPortal';
 import { getEffectivePrice } from '../context/CartContext';
@@ -254,6 +255,7 @@ function LogoMarca({ nombre, logo, color }: { nombre: string; logo?: string; col
 }
 
 export default function Vender() {
+  useEscalaPortal(0.88);
   const [asesor, setAsesor] = useState<Asesor | null>(() => {
     try { const s = localStorage.getItem(SESION); return s ? (JSON.parse(s) as Asesor) : null; } catch { return null; }
   });

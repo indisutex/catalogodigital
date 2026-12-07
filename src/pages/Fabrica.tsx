@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEscalaPortal } from '../lib/escalaPortal';
 import { Link } from 'react-router-dom';
 import { LogosMarcas, LOGOS_CSS } from '../components/LogosMarcas';
 import {
@@ -8,6 +9,7 @@ import {
   type OpcionesEstampado
 } from '../lib/fabrica';
 
+type VisorT = import('../lib/fabrica3d').Visor3D;
 const ProduccionFabrica = lazy(() => import('../components/ProduccionFabrica'));
 
 const COLORES = ['#ffffff', '#fce7f3', '#fde68a', '#bfdbfe', '#bbf7d0', '#e9d5ff', '#fecaca', '#111827'];
@@ -24,6 +26,7 @@ function leerArchivo(f: File): Promise<string> {
 }
 
 export default function Fabrica() {
+  useEscalaPortal(0.9);
   const [tab, setTab] = useState<'probador' | 'calandra' | 'produccion'>('probador');
   const [sup, setSup] = useState<Superior>('camiseta_corta');
   const [inf, setInf] = useState<Inferior>('short');
@@ -37,6 +40,12 @@ export default function Fabrica() {
   const [espejoImg, setEspejoImg] = useState(false);
   const [verMedidas, setVerMedidas] = useState(true);
   const [error, setError] = useState('');
+  const [vista3d, setVista3d] = useState(true);
+  const [tono, setTono] = useState<'clara' | 'media' | 'oscura'>('media');
+  const [girar, setGirar] = useState(false);
+  const [fallo3d, setFallo3d] = useState('');
+  const contRef = useRef<HTMLDivElement>(null);
+  const visorRef = useRef<VisorT | null>(null);
   const [foto, setFoto] = useState('');
   const [fx, setFx] = useState(0);
   const [fy, setFy] = useState(0);
@@ -88,6 +97,24 @@ export default function Fabrica() {
   };
 
   const opciones: OpcionesEstampado = useMemo(() => ({ imagen: img, tamanoCm: tamano, modo, rotar, espejoImg, fondo }), [img, tamano, modo, rotar, espejoImg, fondo]);
+
+  // ───── Visor 3D ─────
+  const usa3d = tab === 'probador' && vista3d && !foto;
+  useEffect(() => {
+    if (!usa3d || !contRef.current) return;
+    let vivo = true;
+    setFallo3d('');
+    import('../lib/fabrica3d').then(m => {
+      if (!vivo || !contRef.current) return;
+      try { visorRef.current = new m.Visor3D(contRef.current); } catch (e) { setFallo3d('Tu navegador no pudo abrir el visor 3D.'); setVista3d(false); }
+    }).catch(() => { setFallo3d('No se pudo cargar el visor 3D.'); setVista3d(false); });
+    return () => { vivo = false; visorRef.current?.dispose(); visorRef.current = null; };
+  }, [usa3d]);
+  useEffect(() => {
+    if (!usa3d) return;
+    const t = window.setTimeout(() => { visorRef.current?.actualizar({ talla, sup, inf, op: opciones, medidas: verMedidas, tono, girar }); }, 60);
+    return () => window.clearTimeout(t);
+  }, [usa3d, talla, sup, inf, opciones, verMedidas, tono, girar]);
 
   // ───── Probador ─────
   const mn = useMemo(() => maniqui(talla), [talla]);
@@ -234,7 +261,25 @@ export default function Fabrica() {
           {tab === 'probador' ? (
             <>
               <div className="fb-card fb-escena">
-                <svg viewBox="-44 -4 88 176" role="img" aria-label="Maniquí con la prenda">
+                {!foto && (
+                  <div className="fb-vistas">
+                    <div className="fb-seg" style={{ margin: 0 }}>
+                      <button className={vista3d ? 'on' : ''} onClick={() => setVista3d(true)}>3D</button>
+                      <button className={!vista3d ? 'on' : ''} onClick={() => setVista3d(false)}>Ilustrado</button>
+                    </div>
+                    {usa3d && (
+                      <>
+                        <div className="fb-tonos" aria-label="Tono de piel">
+                          {(['clara', 'media', 'oscura'] as const).map(t => <button key={t} className={tono === t ? 'on' : ''} onClick={() => setTono(t)} style={{ background: t === 'clara' ? '#f0c8aa' : t === 'media' ? '#d9a47f' : '#8a5a3c' }} aria-label={`Piel ${t}`} />)}
+                        </div>
+                        <label className="fb-sw"><input type="checkbox" checked={girar} onChange={e => setGirar(e.target.checked)} /> Girar solo</label>
+                        <button className="fb-link" onClick={() => visorRef.current?.vistaFrontal()}>Vista de frente</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {fallo3d && <div className="fb-error">{fallo3d}</div>}
+                {usa3d ? <div ref={contRef} className="fb-3d" /> : <svg viewBox="-44 -4 88 176" role="img" aria-label="Maniquí con la prenda">
                   <defs>
                     <pattern id={idPat} patternUnits={modo === 'repetir' ? 'userSpaceOnUse' : 'objectBoundingBox'} patternContentUnits={modo === 'repetir' ? 'userSpaceOnUse' : 'objectBoundingBox'} width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} x={0} y={0}>
                       <rect width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} fill={fondo} />
@@ -289,7 +334,8 @@ export default function Fabrica() {
                       <text x="-38" y="84" fontSize="3.2" fill="#4338ca" transform="rotate(-90 -38 84)" textAnchor="middle">{CUERPO[talla].altura} cm</text>
                     </g>
                   )}
-                </svg>
+                </svg>}
+                {usa3d && <p className="fb-nota" style={{ margin: '8px 0 0', textAlign: 'center' }}>Arrastra para girar · rueda o pellizca para acercar · dos dedos para mover</p>}
                 <div className="fb-escena-pie">
                   <label className="fb-sw"><input type="checkbox" checked={verMedidas} onChange={e => setVerMedidas(e.target.checked)} /> Mostrar medidas</label>
                   <span>Maniquí talla <b>{talla}</b> · ilustración de referencia</span>
@@ -428,5 +474,11 @@ const CSS = `
 .fb-btn:disabled{opacity:.6;cursor:wait}
 .fb-file{display:inline-block!important;text-align:center;margin:0!important;flex:0 0 auto!important;min-width:0!important;cursor:pointer}
 .fb-file input{display:none}
+.fb-3d{width:100%;height:min(78vh,720px);min-height:420px;border-radius:16px;background:radial-gradient(520px 360px at 50% 30%,#fff,#fdf2f8 60%,#eef2ff);overflow:hidden;cursor:grab}
+.fb-3d:active{cursor:grabbing}
+.fb-vistas{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.fb-tonos{display:flex;gap:6px}
+.fb-tonos button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;cursor:pointer}
+.fb-tonos button.on{box-shadow:0 0 0 2px #db2777}
 @media(max-width:980px){.fb-grid{grid-template-columns:1fr}.fb-calandra{grid-column:auto}.fb-escena svg{max-height:70vh}}
 `;

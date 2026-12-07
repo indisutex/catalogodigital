@@ -7,8 +7,8 @@ ${r} { font-size:${tamano}px; }
 ${r} *:not(svg):not(path):not(circle):not(rect) { font-weight:400 !important; }
 ${r} button, ${r} a, ${r} label, ${r} th, ${r} select, ${r} b, ${r} strong, ${r} summary { font-weight:500 !important; }
 ${r} h1, ${r} h2, ${r} h3, ${r} h4 { font-weight:600 !important; letter-spacing:-.01em; }
-${r} h1 { font-size:clamp(1.3rem,3.2vw,1.7rem) !important; }
-${r} h2 { font-size:1.25rem !important; }
+${r} h1 { font-size:clamp(1.25rem,3vw,1.6rem); }
+${r} h2 { font-size:1.15rem; }
 ${r} input, ${r} textarea, ${r} select { font-weight:400 !important; }
 `;
 }

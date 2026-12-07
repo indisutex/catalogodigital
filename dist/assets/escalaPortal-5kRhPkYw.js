@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{sn as t}from"./vendor-icons-vDlEk3Qh.js";var n=e(t(),1);function r(e=.88){(0,n.useEffect)(()=>{let t=document.documentElement,n=t.style.fontSize;return t.style.fontSize=`${16*e}px`,()=>{t.style.fontSize=n}},[e])}export{r as t};

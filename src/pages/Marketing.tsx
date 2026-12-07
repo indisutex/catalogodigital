@@ -2,6 +2,7 @@
 // para Instagram, TikTok y Facebook, por marca. Las llaves de las redes NUNCA se guardan aquí:
 // la publicación real se activa cuando se conecta el proveedor en el servidor.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEscalaPortal } from '../lib/escalaPortal';
 import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
 import { estiloLigero } from '../lib/estiloPortal';
@@ -112,6 +113,7 @@ const CSS = `
 `+estiloLigero('.mk', 15);
 
 export default function Marketing() {
+  useEscalaPortal(0.88);
   const [auth, setAuth] = useState(() => { try { return localStorage.getItem('mk_auth') === 'true'; } catch { return false; } });
   const [pin, setPin] = useState('');
   const [pinErr, setPinErr] = useState('');

@@ -1,5 +1,6 @@
 // Pantalla de accesos: un solo lugar con los botones para entrar a cada parte del sistema.
 import { useEffect } from 'react';
+import { useEscalaPortal } from '../lib/escalaPortal';
 import { LogosMarcas } from '../components/LogosMarcas';
 
 interface Acceso { titulo: string; texto: string; ruta: string; icono: string; color: string; etiqueta?: string }
@@ -59,6 +60,7 @@ const CSS = `
 `;
 
 export default function Accesos() {
+  useEscalaPortal(0.9);
   useEffect(() => { document.title = 'Accesos'; }, []);
   return (
     <div className="ac-wrap">

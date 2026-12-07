@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEscalaPortal } from '../lib/escalaPortal';
 import * as XLSX from 'xlsx';
 import { LogosMarcas } from '../components/LogosMarcas';
 import RecepcionBodega from '../components/RecepcionBodega';
@@ -314,11 +315,12 @@ const CSS = `
 .bd-kpi b { font-size:1.7rem; }
 .bd-avisar { background:#fff !important; color:#334155 !important; border:1px solid #e8edf5; }
 .bd-h2 { font-size:1.25rem; margin:.2rem 0 .8rem; }
-.bd-top h1 { font-size:1.05rem !important; }
-.bd-avisar button { font-size:.88rem; }
+.bd .bd-top h1 { font-size:1.05rem !important; }
+.bd-avisar button { font-size:.88rem; color:#fff; }
 `+estiloLigero('.bd', 15);
 
 export default function Bodega() {
+  useEscalaPortal(0.86);
   const [autenticado, setAutenticado] = useState(() => {
     try { return localStorage.getItem('bodega_auth') === 'true'; } catch { return false; }
   });
