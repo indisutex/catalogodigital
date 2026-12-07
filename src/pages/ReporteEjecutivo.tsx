@@ -171,7 +171,7 @@ export default function ReporteEjecutivo() {
             Informe Ejecutivo de Auditoría
           </h2>
           <p style={{ margin: '0 0 1.6rem 0', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.45 }}>
-            Acceso exclusivo para propietarios y directores. Ingresa el PIN <strong>1107</strong> para consultar chats, tiempos y ventas en vivo.
+            Acceso exclusivo para propietarios y directores. Ingresa tu PIN para consultar chats, tiempos y ventas en vivo.
           </p>
 
           <form onSubmit={handleVerifyPin} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>

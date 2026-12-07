@@ -14241,7 +14241,7 @@ export default function Admin() {
                   Informe Diario Protegido
                 </h3>
                 <p style={{ margin: '0 0 1.5rem 0', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.45 }}>
-                  Este informe contiene auditoría confidencial de chats, tiempos y ventas. Ingresa el PIN <strong>1107</strong> para acceder.
+                  Este informe contiene auditoría confidencial de chats, tiempos y ventas. Ingresa tu PIN para acceder.
                 </p>
 
                 <form onSubmit={handleVerifyInformePin} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>

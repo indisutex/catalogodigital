@@ -1175,7 +1175,7 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
     const shopName = configuracion?.nombre_negocio || 'Indisutex';
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
     const targetTenant = tenantId || 'saramantha';
-    const directLink = `${baseUrl}/${targetTenant}/reporte?pin=1107`;
+    const directLink = `${baseUrl}/${targetTenant}/reporte`;
 
     let dateTitle = '';
     if (selectedDate === 'historico') {
@@ -1232,8 +1232,7 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
     }
 
     msg += `\n━━━━━━━━━━━━━━━━━━━━━\n`;
-    msg += `📲 *Ver informe interactivo para dueños:*\n${directLink}\n`;
-    msg += `🔐 _Acceso con PIN de seguridad: 1107_`;
+    msg += `📲 *Ver informe interactivo para dueños:*\n${directLink}`;
 
     return { text: msg, link: directLink };
   }, [
@@ -3563,7 +3562,7 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
               gap: '0.4rem'
             }}>
               <span>🔐</span>
-              <span>Incluye enlace interactivo directo protegido con PIN <strong>1107</strong></span>
+              <span>Incluye el enlace al informe. El acceso pide un PIN que no se comparte en el mensaje.</span>
             </div>
 
             {/* Vista previa del mensaje */}
