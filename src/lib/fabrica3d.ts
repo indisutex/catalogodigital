@@ -74,8 +74,8 @@ function datos(t: Talla) {
     anilloCirc(0.69 * H, c.busto * 0.92, 0.68, 0, 0.4),
     anilloCirc(0.718 * H, c.busto, 0.70, 0, 0.9),
     anilloCirc(0.76 * H, c.busto * 0.97, 0.66, 0, 0.2),
-    { y: 0.805 * H, cx: 0, cz: -0.4, a: hombro, b: 6.8 },
-    { y: 0.826 * H, cx: 0, cz: -0.2, a: hombro * 0.55, b: 6.4 },
+    { y: 0.805 * H, cx: 0, cz: -0.4, a: hombro * 0.9, b: 6.8 },
+    { y: 0.826 * H, cx: 0, cz: -0.2, a: hombro * 0.5, b: 6.4 },
     { y: 0.84 * H, cx: 0, cz: 0.2, a: 6.2, b: 5.8 },
     { y: 0.86 * H, cx: 0, cz: 0.3, a: 5.2, b: 5.0 },
     { y: 0.888 * H, cx: 0, cz: 0.4, a: 5.0, b: 4.8 }
@@ -151,6 +151,10 @@ export class Visor3D {
   private obs: ResizeObserver;
   private ultimaAltura = 168;
   private texturaTela: THREE.Texture | null = null;
+  private modelo: THREE.Group | null = null;
+  private modeloAltura = 1;
+  private aplicarTodo = false;
+  private materialesOriginales = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
 
   private cont: HTMLElement;
 
@@ -239,9 +243,74 @@ export class Visor3D {
     this.etiquetas.forEach(x => x.el.remove()); this.etiquetas = [];
     this.controles.target.y = d.H * 0.52;
     this.controles.autoRotate = e.girar;
+    if (this.modelo) {
+      this.colocarModelo(d, e);
+      if (e.medidas) this.construirMedidas(d);
+      return;
+    }
+    if (this.modelo === null && this.escena.children.includes(this.modeloGrupo)) this.escena.remove(this.modeloGrupo);
     this.construirCuerpo(d, e.tono);
     this.construirRopa(d, e);
     if (e.medidas) this.construirMedidas(d);
+  }
+
+  private modeloGrupo = new THREE.Group();
+
+  tieneModelo() { return this.modelo !== null; }
+  configurarModelo(aplicarTodo: boolean) { this.aplicarTodo = aplicarTodo; }
+
+  // Carga un modelo 3D propio (.glb): cuerpo, o cuerpo con la ropa ya puesta
+  async cargarModelo(buf: ArrayBuffer): Promise<void> {
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const gltf = await new Promise<{ scene: THREE.Group }>((res, rej) => new GLTFLoader().parse(buf, '', res as (g: unknown) => void, rej));
+    const raiz = gltf.scene;
+    const caja = new THREE.Box3().setFromObject(raiz);
+    const tam = caja.getSize(new THREE.Vector3());
+    if (!Number.isFinite(tam.y) || tam.y <= 0.0001) throw new Error('El archivo no tiene un modelo visible');
+    this.quitarModelo();
+    raiz.position.set(-(caja.min.x + caja.max.x) / 2, -caja.min.y, -(caja.min.z + caja.max.z) / 2);
+    const g = new THREE.Group();
+    g.add(raiz);
+    g.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; this.materialesOriginales.set(m, m.material); }
+    });
+    this.modeloAltura = tam.y;
+    this.modelo = g;
+    this.modeloGrupo = g;
+  }
+
+  quitarModelo() {
+    if (this.modelo) this.escena.remove(this.modelo);
+    this.materialesOriginales.clear();
+    this.modelo = null;
+    this.modeloGrupo = new THREE.Group();
+  }
+
+  private colocarModelo(d: ReturnType<typeof datos>, e: EstadoVisor) {
+    if (!this.modelo) return;
+    if (!this.escena.children.includes(this.modelo)) this.escena.add(this.modelo);
+    const k = d.H / this.modeloAltura;
+    this.modelo.scale.setScalar(k);
+    const t = this.texturas(e.op);
+    if (t.map && e.op.modo === 'repetir') t.map.repeat.set((d.H * 0.45) / t.tileW, (d.H * 0.45) / t.tileH);
+    const esRopa = /prenda|ropa|cloth|garment|dress|shirt|top|pant|short|skirt|outfit|jacket|fabric|tela/i;
+    this.modelo.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const orig = this.materialesOriginales.get(m);
+      if (!orig) return;
+      const aplica = (mt: THREE.Material) => {
+        const nombre = `${mt.name} ${m.name}`;
+        if (!t.map || !(this.aplicarTodo || esRopa.test(nombre))) return mt;
+        const c = (mt as THREE.MeshStandardMaterial).clone();
+        c.map = t.map;
+        c.color = new THREE.Color('#ffffff');
+        c.needsUpdate = true;
+        return c;
+      };
+      m.material = Array.isArray(orig) ? orig.map(aplica) : aplica(orig);
+    });
   }
 
   private matPiel(tono: Tono) {
@@ -263,7 +332,7 @@ export class Visor3D {
       // brazo con el hombro como pivote
       const grupo = new THREE.Group();
       grupo.position.set((d.hombro - 1.2) * s, 0.795 * d.H, -0.2);
-      grupo.rotation.z = -0.14 * s;
+      grupo.rotation.z = -0.2 * s;
       grupo.add(malla(loft(d.brazo)));
       const mano = malla(new THREE.SphereGeometry(1, 24, 16), piel);
       mano.scale.set(3.4, 8.2, 1.9);
@@ -387,7 +456,7 @@ export class Visor3D {
           const largo = e.sup === 'camiseta_larga' ? 50 : 21;
           const g = new THREE.Group();
           g.position.set((d.hombro - 1.2) * s, 0.795 * H, -0.2);
-          g.rotation.z = -0.14 * s;
+          g.rotation.z = -0.2 * s;
           const rs: Anillo[] = [];
           for (const yy of pasos(-largo, 2, 3)) {
             const base = d.brazo.reduce((p, q) => (Math.abs(q.y - yy) < Math.abs(p.y - yy) ? q : p));
@@ -500,6 +569,7 @@ export class Visor3D {
     this.etiquetas.forEach(x => x.el.remove());
     this.limpiar(this.cuerpo); this.limpiar(this.ropa); this.limpiar(this.extras);
     this.texturaTela?.dispose();
+    this.quitarModelo();
     this.controles.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

@@ -44,6 +44,9 @@ export default function Fabrica() {
   const [tono, setTono] = useState<'clara' | 'media' | 'oscura'>('media');
   const [girar, setGirar] = useState(false);
   const [fallo3d, setFallo3d] = useState('');
+  const [conModelo, setConModelo] = useState(false);
+  const [aplicarTodo, setAplicarTodo] = useState(false);
+  const [ver3d, setVer3d] = useState(0);
   const contRef = useRef<HTMLDivElement>(null);
   const visorRef = useRef<VisorT | null>(null);
   const [foto, setFoto] = useState('');
@@ -108,13 +111,24 @@ export default function Fabrica() {
       if (!vivo || !contRef.current) return;
       try { visorRef.current = new m.Visor3D(contRef.current); } catch (e) { setFallo3d('Tu navegador no pudo abrir el visor 3D.'); setVista3d(false); }
     }).catch(() => { setFallo3d('No se pudo cargar el visor 3D.'); setVista3d(false); });
-    return () => { vivo = false; visorRef.current?.dispose(); visorRef.current = null; };
+    return () => { vivo = false; visorRef.current?.dispose(); visorRef.current = null; setConModelo(false); };
   }, [usa3d]);
   useEffect(() => {
     if (!usa3d) return;
-    const t = window.setTimeout(() => { visorRef.current?.actualizar({ talla, sup, inf, op: opciones, medidas: verMedidas, tono, girar }); }, 60);
+    const t = window.setTimeout(() => { visorRef.current?.configurarModelo(aplicarTodo); visorRef.current?.actualizar({ talla, sup, inf, op: opciones, medidas: verMedidas, tono, girar }); }, 60);
     return () => window.clearTimeout(t);
-  }, [usa3d, talla, sup, inf, opciones, verMedidas, tono, girar]);
+  }, [usa3d, talla, sup, inf, opciones, verMedidas, tono, girar, aplicarTodo, ver3d]);
+
+  const subirGLB = async (f?: File | null) => {
+    if (!f || !visorRef.current) return;
+    setFallo3d('');
+    try {
+      if (!/\.glb$/i.test(f.name)) throw new Error('Sube un archivo .glb. Si tienes .gltf o .fbx, expórtalo como .glb.');
+      if (f.size > 80 * 1024 * 1024) throw new Error('El modelo pesa más de 80 MB');
+      await visorRef.current.cargarModelo(await f.arrayBuffer());
+      setConModelo(true); setVer3d(n => n + 1);
+    } catch (e) { setFallo3d(e instanceof Error ? e.message : 'No se pudo abrir el modelo 3D'); }
+  };
 
   // ───── Probador ─────
   const mn = useMemo(() => maniqui(talla), [talla]);
@@ -274,6 +288,16 @@ export default function Fabrica() {
                         </div>
                         <label className="fb-sw"><input type="checkbox" checked={girar} onChange={e => setGirar(e.target.checked)} /> Girar solo</label>
                         <button className="fb-link" onClick={() => visorRef.current?.vistaFrontal()}>Vista de frente</button>
+                        <label className="fb-link" style={{ cursor: 'pointer' }}>
+                          <input type="file" accept=".glb" style={{ display: 'none' }} onChange={e => { subirGLB(e.target.files?.[0]); e.target.value = ''; }} />
+                          {conModelo ? 'Cambiar modelo 3D' : 'Cargar modelo 3D (.glb)'}
+                        </label>
+                        {conModelo && (
+                          <>
+                            <label className="fb-link"><input type="checkbox" checked={aplicarTodo} onChange={e => setAplicarTodo(e.target.checked)} /> Estampar todo</label>
+                            <button className="fb-link" onClick={() => { visorRef.current?.quitarModelo(); setConModelo(false); setVer3d(n => n + 1); }}>Quitar modelo</button>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
