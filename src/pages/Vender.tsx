@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LogosMarcas } from '../components/LogosMarcas';
 import { supabase } from '../lib/supabase';
 import { getEffectivePrice } from '../context/CartContext';
 import type { BuyerType } from '../context/CartContext';
@@ -14,6 +13,9 @@ import { compressImage } from '../lib/imageCompression';
 import { iaDisponible, leerConIA, prepararImagen, armarRevision, MAX_CAPTURAS } from '../lib/leerPedido';
 import type { ImagenIA, IaRevision, IaLinea } from '../lib/leerPedido';
 
+// Vendedor general: entra con su PIN y puede vender para cualquier marca
+const GENERAL_ID = 'general';
+const PIN_GENERAL = '1234';
 interface Asesor { id: string; nombre: string; telefono: string; tenant_id: string; foto_url?: string | null }
 
 interface Config {
@@ -130,14 +132,16 @@ const CSS = `
 .vd-toast { position:fixed; left:50%; top:84px; transform:translateX(-50%); padding:.9rem 1.4rem; border-radius:16px; font-weight:600; z-index:90; box-shadow:0 8px 24px rgba(15,23,42,.3); max-width:92vw; color:#fff; }
 .vd-two { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
 @media (max-width:520px) { .vd-two { grid-template-columns:1fr; } }
-.vd-marcas { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:.9rem; }
-.vd-marca { background:#fff; border:1px solid #e6e9f2; border-radius:20px; overflow:hidden; text-align:center; display:flex; flex-direction:column; align-items:stretch; box-shadow:0 1px 2px rgba(15,23,42,.05), 0 8px 22px rgba(15,23,42,.07); }
+.vd-marcas { display:grid; grid-template-columns:repeat(4,1fr); gap:.9rem; }
+@media (max-width:760px){ .vd-marcas { grid-template-columns:repeat(2,1fr); } }
+.vd-marca { background:#fff; border:1px solid #e8edf5; border-radius:22px; overflow:hidden; text-align:center; display:flex; flex-direction:column; align-items:center; padding:1.1rem .6rem .95rem; box-shadow:0 6px 22px rgba(15,23,42,.05); transition:transform .15s, box-shadow .15s; }
+.vd-marca:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(15,23,42,.09); }
 .vd-marca:active { transform:scale(.98); }
-.vd-marca .barra { height:6px; background:var(--c); }
-.vd-marca .logo { height:120px; margin:.9rem 1rem .4rem; display:flex; align-items:center; justify-content:center; }
+.vd-marca .barra { display:none; }
+.vd-marca .logo { width:84px; height:84px; margin:0 0 .6rem; display:flex; align-items:center; justify-content:center; }
 .vd-marca .logo > * { max-width:100%; max-height:100%; }
-.vd-marca .nom { font-weight:700; font-size:1.05rem; color:#0f172a; padding:0 .6rem; }
-.vd-marca .cant { font-size:.8rem; color:#64748b; padding:.15rem 0 1rem; }
+.vd-marca .nom { font-weight:500; font-size:.92rem; color:#0f172a; }
+.vd-marca .cant { font-size:.74rem; color:#94a3b8; font-weight:400; padding-top:.15rem; }
 .vd-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.7rem; margin-bottom:1rem; }
 .vd-kpi { background:#fff; border-radius:16px; padding:.8rem 1rem; border-top:4px solid #cbd5e1; box-shadow:0 2px 10px rgba(15,23,42,.06); }
 .vd-kpi b { display:block; font-size:1.7rem; line-height:1.1; }
@@ -311,13 +315,15 @@ export default function Vender() {
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
 
+  const esGeneral = asesor?.id === GENERAL_ID;
+  const claveBorradores = asesor ? (esGeneral ? `vender_pedidos_${asesor.id}_${asesor.tenant_id}` : `vender_pedidos_${asesor.id}`) : '';
   const color = config.color_primario || '#6366f1';
   const sobre = textoSobre(color);
   const mostrar = (tipo: 'ok' | 'error', texto: string, ms = 3200) => { setAviso({ tipo, texto }); window.setTimeout(() => setAviso(null), ms); };
 
   // Asesores (sin PIN) y datos de cada marca para elegir quién eres
   useEffect(() => {
-    if (asesor) return;
+    if (asesor && !(asesor.id === GENERAL_ID && !asesor.tenant_id)) return;
     Promise.all([
       supabase.from('asesores').select('id,nombre,telefono,tenant_id,foto_url').order('nombre'),
       supabase.from('configuracion').select('tenant_id,nombre_negocio,color_primario,logo_url')
@@ -333,7 +339,7 @@ export default function Vender() {
 
   // Catálogo y configuración de la tienda del asesor
   useEffect(() => {
-    if (!asesor) return;
+    if (!asesor || !asesor.tenant_id) return;
     let vigente = true;
     setCargando(true);
     (async () => {
@@ -381,7 +387,7 @@ export default function Vender() {
     if (!asesor) return;
     borradoresListos.current = false;
     try {
-      const guardado = localStorage.getItem(`vender_pedidos_${asesor.id}`);
+      const guardado = localStorage.getItem(claveBorradores);
       if (guardado) {
         const d = JSON.parse(guardado) as { borradores?: Borrador[]; activoId?: string };
         if (Array.isArray(d.borradores) && d.borradores.length > 0) {
@@ -392,11 +398,11 @@ export default function Vender() {
     } catch { /* sin pedidos guardados */ }
     borradoresListos.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asesor?.id]);
+  }, [asesor?.id, asesor?.tenant_id]);
 
   useEffect(() => {
     if (!asesor || !borradoresListos.current) return;
-    try { localStorage.setItem(`vender_pedidos_${asesor.id}`, JSON.stringify({ borradores, activoId: activo.id })); } catch { /* sin almacenamiento */ }
+    try { localStorage.setItem(claveBorradores, JSON.stringify({ borradores, activoId: activo.id })); } catch { /* sin almacenamiento */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [borradores, activoId, asesor?.id]);
 
@@ -522,12 +528,35 @@ export default function Vender() {
     if (!elegido) return;
     setVerificando(true);
     setPinError('');
+    if (elegido.id === GENERAL_ID) {
+      setVerificando(false);
+      if (pin.trim() !== PIN_GENERAL) return setPinError('PIN incorrecto');
+      const g: Asesor = { id: GENERAL_ID, nombre: 'Vendedor general', telefono: '', tenant_id: '' };
+      try { localStorage.setItem(SESION, JSON.stringify(g)); localStorage.setItem(SESION + '_pin', pin.trim()); } catch { /* sin almacenamiento */ }
+      setPinSesion(pin.trim()); setAsesor(g);
+      return;
+    }
     const { data } = await supabase.from('asesores').select('id,nombre,telefono,tenant_id,foto_url').eq('id', elegido.id).eq('pin', pin.trim()).maybeSingle();
     setVerificando(false);
     if (!data) return setPinError('PIN incorrecto');
     try { localStorage.setItem(SESION, JSON.stringify(data)); localStorage.setItem(SESION + '_pin', pin.trim()); } catch { /* sin almacenamiento */ }
     setPinSesion(pin.trim());
     setAsesor(data as Asesor);
+  }
+
+  function elegirMarcaGeneral(id: string) {
+    if (!asesor) return;
+    const g = { ...asesor, tenant_id: id };
+    try { localStorage.setItem(SESION, JSON.stringify(g)); } catch { /* sin almacenamiento */ }
+    setProductos([]); setConfig({}); setBorradores([nuevoBorrador()]); setActivoId('');
+    setAsesor(g);
+  }
+  function cambiarMarcaGeneral() {
+    if (!asesor) return;
+    const g = { ...asesor, tenant_id: '' };
+    try { localStorage.setItem(SESION, JSON.stringify(g)); } catch { /* sin almacenamiento */ }
+    setProductos([]); setConfig({});
+    setAsesor(g);
   }
 
   function salir() {
@@ -815,7 +844,7 @@ export default function Vender() {
   }
 
   const baseLista = filas
-    .filter(r => !soloMios || misNumeros.has(soloDigitos(r.linea_whatsapp).slice(-10)))
+    .filter(r => (!soloMios || esGeneral) || misNumeros.has(soloDigitos(r.linea_whatsapp).slice(-10)))
     .map(r => ({ r, v: vistaDeFila(r), e: estadoDe(r) }));
   const delGrupo = (g: GrupoPago) => baseLista.filter(x => x.e.grupo === g);
   const sumaDe = (arr: typeof baseLista) => arr.reduce((t, x) => t + x.v.total, 0);
@@ -942,7 +971,8 @@ export default function Vender() {
   const raiz = { ['--c' as string]: color, ['--t' as string]: sobre };
 
   // ───────────── Elegir marca → asesor → PIN ─────────────
-  if (!asesor) {
+  if (!asesor || (esGeneral && !asesor.tenant_id)) {
+    const generalSinMarca = Boolean(asesor);
     const ocultas = ['indisutex', 'default', 'superadmin'];
     const porMarca = new Map<string, Asesor[]>();
     lista.forEach(a => {
@@ -956,12 +986,11 @@ export default function Vender() {
     return (
       <div className="vd" style={{ ...raiz, ['--c' as string]: '#4f46e5', ['--t' as string]: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
         <style>{CSS}</style>
-        <div className="vd-card" style={{ width: '100%', maxWidth: marca ? 520 : 680, padding: '1.8rem 1.4rem', borderRadius: 28 }}>
-          {!marca && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '.9rem' }}><LogosMarcas tamano={44} /></div>}
-          <div style={{ textAlign: 'center' }}><span className="vd-pk">Vendedor</span></div>
-          <h1 style={{ fontSize: '1.4rem', margin: '.5rem 0 .2rem', textAlign: 'center', color: '#0f172a', fontWeight: 600 }}>Nuevo pedido</h1>
-          <p style={{ color: '#64748b', textAlign: 'center', margin: '0 0 1.2rem' }}>
-            {elegido ? `Hola ${elegido.nombre.split(' ')[0]}, ingresa tu PIN` : marca ? 'Elige tu nombre' : '¿De qué marca eres?'}
+        <div className="vd-card" style={{ width: '100%', maxWidth: marca || elegido ? 520 : 900, padding: '1.8rem 1.4rem', borderRadius: 28, ...(!marca && !elegido ? { background: 'transparent', boxShadow: 'none', border: 'none' } : {}) }}>
+                    <div style={{ textAlign: !marca && !elegido ? 'left' : 'center' }}><span className="vd-pk">Vendedor</span></div>
+          <h1 style={{ fontSize: 'clamp(1.4rem,3.6vw,1.9rem)', margin: '.6rem 0 .2rem', textAlign: !marca && !elegido ? 'left' : 'center', color: '#0f172a', fontWeight: 600 }}>Nuevo pedido</h1>
+          <p style={{ color: '#64748b', textAlign: !marca && !elegido ? 'left' : 'center', margin: '0 0 1.4rem', fontWeight: 400 }}>
+            {generalSinMarca ? '¿Para qué marca vas a vender?' : elegido ? `Hola ${elegido.nombre.split(' ')[0]}, ingresa tu PIN` : marca ? 'Elige tu nombre' : '¿De qué marca eres?'}
           </p>
 
           {!marca && (
@@ -971,7 +1000,7 @@ export default function Vender() {
                 {listaMarcas.map(id => {
                   const m = info(id);
                   return (
-                    <button key={id} className="vd-marca" onClick={() => setMarca(id)} style={{ ['--c' as string]: m.color }}>
+                    <button key={id} className="vd-marca" onClick={() => (generalSinMarca ? elegirMarcaGeneral(id) : setMarca(id))} style={{ ['--c' as string]: m.color }}>
                       <span className="barra" />
                       <span className="logo"><LogoMarca nombre={m.nombre} logo={m.logo} color={m.color} /></span>
                       <span className="nom">{m.nombre}</span>
@@ -979,7 +1008,16 @@ export default function Vender() {
                     </button>
                   );
                 })}
+                {!generalSinMarca && (
+                  <button className="vd-marca" onClick={() => { setElegido({ id: GENERAL_ID, nombre: 'Vendedor general', telefono: '', tenant_id: '' }); setPin(''); setPinError(''); }} style={{ ['--c' as string]: '#4f46e5' }}>
+                    <span className="barra" />
+                    <span className="logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ width: 52, height: 52, borderRadius: 16, background: '#eef2ff', color: '#4f46e5', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>★</span></span>
+                    <span className="nom">Vendedor general</span>
+                    <span className="cant">Todas las marcas · con PIN</span>
+                  </button>
+                )}
               </div>
+              {generalSinMarca && <div style={{ textAlign: 'center', marginTop: '1rem' }}><button className="vd-nb" style={{ background: '#e2e8f0', color: '#0f172a' }} onClick={salir}>Salir</button></div>}
             </>
           )}
 
@@ -1101,6 +1139,7 @@ export default function Vender() {
           <button className={`vd-nb ${vista === 'nuevo' ? 'on' : ''}`} onClick={() => setVista('nuevo')}>Nuevo pedido</button>
           <button className={`vd-nb ${vista === 'lista' ? 'on' : ''}`} onClick={() => setVista('lista')}><span className="largo">Pedidos solicitados manuales</span><span className="corto">Pedidos manuales</span></button>
         </nav>
+        {esGeneral && <button className="vd-nb" onClick={cambiarMarcaGeneral}>Cambiar marca</button>}
         <button className="vd-nb vd-salir" onClick={salir}>Salir</button>
       </header>
 
