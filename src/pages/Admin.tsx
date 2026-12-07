@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { accesoVigente, quitarAcceso, verificarPinInforme } from '../lib/informeAcceso';
 import { supabase, getTenantId, setTenantId, normalizeTenantId } from '../lib/supabase';
 import { updatePWAManifestAndIcons } from '../lib/pwa';
 import { compressImage } from '../lib/imageCompression';
@@ -20,7 +21,6 @@ import { InformeAsesorasDiario } from '../components/InformeAsesorasDiario';
 import { RecuperarLineaBloqueadaModal } from '../components/RecuperarLineaBloqueadaModal';
 
 const SECRET_PIN = '0000';
-const INFORME_PIN = '1107';
 
 const formatWhatsAppLink = (phone: string, text?: string) => {
   if (!phone) return '#';
@@ -1310,7 +1310,7 @@ export default function Admin() {
     return localStorage.getItem(`admin_asesor_phone_${getTenantId()}`);
   });
   const [isInformeAsesorasUnlocked, setIsInformeAsesorasUnlocked] = useState<boolean>(() => {
-    return sessionStorage.getItem('informe_asesoras_unlocked') === 'true';
+    return accesoVigente();
   });
   const [showInformePinModal, setShowInformePinModal] = useState(false);
   const [showLineaBloqueadaModal, setShowLineaBloqueadaModal] = useState(false);
@@ -1327,7 +1327,7 @@ export default function Admin() {
     const defaultTab = (userRole === 'asesor') ? 'pedidos' : (userRole === 'mayorista' ? 'resumen_asesor' : 'productos');
     const saved = localStorage.getItem('admin_active_tab') as string;
     if (saved === 'perfil_admin' || saved === 'perfil_admin_tab') return 'dashboard';
-    const isUnlocked = sessionStorage.getItem('informe_asesoras_unlocked') === 'true';
+    const isUnlocked = accesoVigente();
     if ((urlTab === 'informe_asesoras' || saved === 'informe_asesoras') && !isUnlocked) {
       return defaultTab as TabType;
     }
@@ -3391,12 +3391,11 @@ export default function Admin() {
     }
   };
 
-  const handleVerifyInformePin = (e?: React.FormEvent) => {
+  const handleVerifyInformePin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const expectedPin = (configuracion as any)?.pin_informe_asesoras || INFORME_PIN;
-    if (informePinInput.trim() === expectedPin || informePinInput.trim() === '1107') {
+    const verificacion = await verificarPinInforme(informePinInput);
+    if (verificacion.ok) {
       setIsInformeAsesorasUnlocked(true);
-      sessionStorage.setItem('informe_asesoras_unlocked', 'true');
       setShowInformePinModal(false);
       setInformePinError('');
       setInformePinInput('');
@@ -3412,14 +3411,14 @@ export default function Admin() {
       setPosLastInvoice(null);
       setActiveTab('informe_asesoras');
     } else {
-      setInformePinError('PIN incorrecto. Inténtalo de nuevo.');
+      setInformePinError(verificacion.mensaje || 'PIN incorrecto. Inténtalo de nuevo.');
       setInformePinInput('');
     }
   };
 
   const handleLockInformeAsesoras = () => {
     setIsInformeAsesorasUnlocked(false);
-    sessionStorage.removeItem('informe_asesoras_unlocked');
+    quitarAcceso();
     showToast('Informe bloqueado con seguridad 🔒', 'success');
     handleTabChange('dashboard');
   };
@@ -14248,7 +14247,7 @@ export default function Admin() {
                   <div>
                     <input
                       type="password"
-                      maxLength={6}
+                      maxLength={12}
                       autoFocus
                       value={informePinInput}
                       onChange={e => {
@@ -21117,7 +21116,7 @@ export default function Admin() {
             <form onSubmit={handleVerifyInformePin}>
               <input
                 type="password"
-                maxLength={6}
+                maxLength={12}
                 autoFocus
                 value={informePinInput}
                 onChange={e => {

@@ -32,7 +32,7 @@ import { supabase } from '../lib/supabase';
 interface OpcionDesplegable { key: string; label: string; icono?: React.ReactNode; badge?: string; badgeBg?: string; foto?: string | null; inicial?: string }
 
 // Menú desplegable compacto: reemplaza grupos largos de botones para que la pantalla no se llene.
-function DesplegableInforme({ valor, opciones, onSelect, color, ancho, etiquetaActual }: { valor: string; opciones: OpcionDesplegable[]; onSelect: (k: string) => void; color: string; ancho?: number; etiquetaActual?: string }) {
+export function DesplegableInforme({ valor, opciones, onSelect, color, ancho, etiquetaActual }: { valor: string; opciones: OpcionDesplegable[]; onSelect: (k: string) => void; color: string; ancho?: number; etiquetaActual?: string }) {
   const [abierto, setAbierto] = useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   useEffect(() => {
