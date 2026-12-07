@@ -35,6 +35,10 @@ export default function Fabrica() {
   const [espejoImg, setEspejoImg] = useState(false);
   const [verMedidas, setVerMedidas] = useState(true);
   const [error, setError] = useState('');
+  const [foto, setFoto] = useState('');
+  const [fx, setFx] = useState(0);
+  const [fy, setFy] = useState(0);
+  const [fe, setFe] = useState(100);
 
   // Calandra
   const [ancho, setAncho] = useState(160);
@@ -61,6 +65,15 @@ export default function Fabrica() {
       const im = await cargarImagen(url);
       setDiseno(url); setImg(im);
     } catch (e: any) { setError(e.message || 'No se pudo cargar el diseño'); }
+  };
+  const subirFoto = async (f?: File | null) => {
+    if (!f) return;
+    setError('');
+    try {
+      if (!f.type.startsWith('image/')) throw new Error('Sube una foto (JPG, PNG o WEBP)');
+      if (f.size > 25 * 1024 * 1024) throw new Error('La foto pesa más de 25 MB');
+      setFoto(await leerArchivo(f)); setFx(0); setFy(0); setFe(100);
+    } catch (e: any) { setError(e.message || 'No se pudo cargar la foto'); }
   };
   const subirPropia = async (f?: File | null) => {
     if (!f) return;
@@ -166,7 +179,21 @@ export default function Fabrica() {
             </label>
             {diseno && <button className="fb-link" onClick={() => { setDiseno(''); setImg(null); }}>Quitar diseño</button>}
 
-            <h3>2 · Prenda</h3>
+            <h3>2 · Modelo</h3>
+            <label className="fb-btn sec fb-file">
+              <input type="file" accept="image/*" onChange={e => { subirFoto(e.target.files?.[0]); e.target.value = ''; }} />
+              {foto ? 'Cambiar foto de modelo' : 'Usar foto de mi modelo'}
+            </label>
+            {foto && (
+              <>
+                <label>Mover ← →<input type="range" min={-40} max={40} value={fx} onChange={e => setFx(Number(e.target.value))} /></label>
+                <label>Mover ↑ ↓<input type="range" min={-40} max={40} value={fy} onChange={e => setFy(Number(e.target.value))} /></label>
+                <label>Tamaño de la prenda: <b>{fe}%</b><input type="range" min={50} max={160} value={fe} onChange={e => setFe(Number(e.target.value))} /></label>
+                <button className="fb-link" onClick={() => setFoto('')}>Volver al maniquí</button>
+              </>
+            )}
+
+            <h3>3 · Prenda</h3>
             <label>Parte de arriba
               <select value={sup} onChange={e => setSup(e.target.value as Superior)}>
                 {SUPERIORES.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
@@ -181,7 +208,7 @@ export default function Fabrica() {
               {TALLAS.map(t => <button key={t} className={talla === t ? 'on' : ''} onClick={() => setTalla(t)}>{t}</button>)}
             </div>
 
-            <h3>3 · Estampado</h3>
+            <h3>4 · Estampado</h3>
             <div className="fb-seg">
               <button className={modo === 'repetir' ? 'on' : ''} onClick={() => setModo('repetir')}>Repetir</button>
               <button className={modo === 'ajustar' ? 'on' : ''} onClick={() => setModo('ajustar')}>Ajustar a la pieza</button>
@@ -205,11 +232,11 @@ export default function Fabrica() {
               <div className="fb-card fb-escena">
                 <svg viewBox="-44 -4 88 176" role="img" aria-label="Maniquí con la prenda">
                   <defs>
-                    <pattern id={idPat} patternUnits={modo === 'repetir' ? 'userSpaceOnUse' : 'objectBoundingBox'} width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} x={0} y={0}>
+                    <pattern id={idPat} patternUnits={modo === 'repetir' ? 'userSpaceOnUse' : 'objectBoundingBox'} patternContentUnits={modo === 'repetir' ? 'userSpaceOnUse' : 'objectBoundingBox'} width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} x={0} y={0}>
                       <rect width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} fill={fondo} />
                       {diseno && (
                         <g transform={modo === 'repetir' ? '' : undefined}>
-                          <image href={diseno} width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} preserveAspectRatio="none"
+                          <image href={diseno} width={modo === 'repetir' ? pw : 1} height={modo === 'repetir' ? ph : 1} preserveAspectRatio={modo === 'repetir' ? 'none' : 'xMidYMid slice'}
                             transform={`${espejoImg ? `translate(${modo === 'repetir' ? pw : 1} 0) scale(-1 1)` : ''}`} />
                         </g>
                       )}
@@ -223,7 +250,8 @@ export default function Fabrica() {
                     <linearGradient id="piel" x1="0" x2="1"><stop offset="0" stopColor="#e9b99a" /><stop offset=".5" stopColor="#f3cdb2" /><stop offset="1" stopColor="#e2ac8a" /></linearGradient>
                     <radialGradient id="suelo"><stop offset="0" stopColor="#000" stopOpacity=".16" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
                   </defs>
-                  <ellipse cx="0" cy="168" rx="26" ry="3" fill="url(#suelo)" />
+                  {foto ? <image href={foto} x="-44" y="-4" width="88" height="176" preserveAspectRatio="xMidYMid meet" /> : <ellipse cx="0" cy="168" rx="26" ry="3" fill="url(#suelo)" />}
+                  {!foto && <g>
                   <path d={mn.cabello} fill="#3b2418" />
                   <path d={mn.brazoD} fill="url(#piel)" /><path d={mn.brazoI} fill="url(#piel)" />
                   <path d={mn.piernaD} fill="url(#piel)" /><path d={mn.piernaI} fill="url(#piel)" />
@@ -233,8 +261,10 @@ export default function Fabrica() {
                   <path d={mn.cabelloFrente} fill="#3b2418" />
                   <circle cx="-3.4" cy="12" r=".9" fill="#3b2418" /><circle cx="3.4" cy="12" r=".9" fill="#3b2418" />
                   <path d="M-2.6,18.4Q0,20.2 2.6,18.4" stroke="#b4574a" strokeWidth=".8" fill="none" strokeLinecap="round" />
+                  </g>}
+                  <g transform={foto ? `translate(${fx} ${fy + 84 * (1 - fe / 100)}) scale(${fe / 100})` : undefined}>
                   {prendas.map(p => (
-                    <g key={p.id}>
+                    <g key={p.id} style={foto ? { mixBlendMode: 'multiply' } : undefined} opacity={foto ? 0.92 : 1}>
                       <path d={p.d} fill={relleno(idPat)} />
                       <path d={p.d} fill="url(#sombra)" />
                       <path d={p.d} fill="none" stroke="rgba(15,23,42,.35)" strokeWidth=".35" strokeLinejoin="round" />
@@ -246,7 +276,8 @@ export default function Fabrica() {
                       <text x={l.x + 4} y={l.y + 1} fontSize="3.2" fill="#be185d">{l.etiqueta}</text>
                     </g>
                   ))}
-                  {verMedidas && (
+                  </g>
+                  {verMedidas && !foto && (
                     <g>
                       <line x1="-40" x2="-40" y1="0" y2="168" stroke="#4f46e5" strokeWidth=".3" />
                       <line x1="-41.2" x2="-38.8" y1="0" y2="0" stroke="#4f46e5" strokeWidth=".3" />
