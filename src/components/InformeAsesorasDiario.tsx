@@ -1279,8 +1279,6 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
       });
     }
 
-    msg += `\n━━━━━━━━━━━━━━━━━━━━━\n`;
-    msg += `📲 *Ver informe interactivo para dueños:*\n${directLink}`;
 
     return { text: msg, link: directLink };
   }, [
