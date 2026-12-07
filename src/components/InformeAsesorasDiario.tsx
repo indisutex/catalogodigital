@@ -1428,6 +1428,21 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
                 />
               </div>
 
+              {/* Filtro de asesora (desplegable) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>👩‍💼 Asesora:</span>
+              <DesplegableInforme
+                valor={selectedAsesorId}
+                color={primaryColor}
+                onSelect={k => setSelectedAsesorId(k)}
+                opciones={[
+                  { key: 'todas', label: 'Todas las asesoras', icono: <Users size={15} /> },
+                  ...asesores.map(a => ({ key: a.id, label: a.nombre, foto: a.foto_url || null, inicial: a.nombre.charAt(0) }))
+                ]}
+              />
+            </div>
+
+
               {/* Hora de Corte */}
               {!isHistorico && (
                 <div
@@ -1516,20 +1531,6 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
                 </button>
               </div>
             )}
-
-            {/* Filtro de asesora (desplegable) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>👩‍💼 Asesora:</span>
-              <DesplegableInforme
-                valor={selectedAsesorId}
-                color={primaryColor}
-                onSelect={k => setSelectedAsesorId(k)}
-                opciones={[
-                  { key: 'todas', label: 'Todas las asesoras', icono: <Users size={15} /> },
-                  ...asesores.map(a => ({ key: a.id, label: a.nombre, foto: a.foto_url || null, inicial: a.nombre.charAt(0) }))
-                ]}
-              />
-            </div>
 
             {/* Subtítulo aclaratorio simple */}
             <div style={{
