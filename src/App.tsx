@@ -9,6 +9,7 @@ const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
 const ReporteEjecutivo = lazy(() => import('./pages/ReporteEjecutivo'));
 const Bodega = lazy(() => import('./pages/Bodega'));
 const Vender = lazy(() => import('./pages/Vender'));
+const Accesos = lazy(() => import('./pages/Accesos'));
 
 const LoadingFallback = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f8fafc', fontFamily: 'Inter, sans-serif' }}>
@@ -42,6 +43,7 @@ function App() {
 
             {/* Pedidos que cargan los asesores a mano (reemplaza el Excel) */}
             <Route path="/vender" element={<Vender />} />
+            <Route path="/accesos" element={<Accesos />} />
 
             {/* Informe Ejecutivo Compartible para Propietarios y Directores */}
             <Route path="/reporte" element={<ReporteEjecutivo />} />
