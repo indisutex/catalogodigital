@@ -682,7 +682,7 @@ export default function Vender() {
     }
     const unidadesEncargo = reparto.reduce((s, x) => s + x.encargo, 0);
     const diasEncargo = reparto.reduce((m, x) => (x.encargo > 0 ? Math.max(m, x.dias) : m), 0);
- = f.pago === 'transferencia' ? '[ Transferencia Bancaria ]' : '[ Pago Contra Entrega ]';
+    const metodoPago = f.pago === 'transferencia' ? '[ Transferencia Bancaria ]' : '[ Pago Contra Entrega ]';
     const metodoEnvio = f.recepcion === 'tienda' ? `Recoger en Tienda (${config.direccion || 'Sede Principal'})` : 'Envío a domicilio';
     const productosGuardar = reparto.flatMap(({ linea: l, normal, encargo, dias }) => {
       const precio = precioLinea(l, tier);
