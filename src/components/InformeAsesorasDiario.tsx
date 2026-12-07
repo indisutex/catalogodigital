@@ -28,6 +28,54 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
+
+interface OpcionDesplegable { key: string; label: string; icono?: React.ReactNode; badge?: string; badgeBg?: string; foto?: string | null; inicial?: string }
+
+// Menú desplegable compacto: reemplaza grupos largos de botones para que la pantalla no se llene.
+function DesplegableInforme({ valor, opciones, onSelect, color, ancho, etiquetaActual }: { valor: string; opciones: OpcionDesplegable[]; onSelect: (k: string) => void; color: string; ancho?: number; etiquetaActual?: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent | TouchEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false); };
+    document.addEventListener('mousedown', fuera); document.addEventListener('touchstart', fuera); document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('touchstart', fuera); document.removeEventListener('keydown', tecla); };
+  }, [abierto]);
+  const actual = opciones.find(o => o.key === valor) || opciones[0];
+  const avatar = (o: OpcionDesplegable) => o.foto
+    ? <img src={o.foto} alt="" style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
+    : o.inicial ? <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 600, flex: 'none' }}>{o.inicial}</span>
+    : o.icono;
+  const insignia = (o: OpcionDesplegable) => o.badge ? <span style={{ background: o.badgeBg || color, color: '#fff', borderRadius: 10, padding: '0.08rem 0.5rem', fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap' }}>{o.badge}</span> : null;
+  return (
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block', maxWidth: '100%' }}>
+      <button type="button" aria-haspopup="listbox" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', minHeight: 40, padding: '0.35rem 0.75rem', borderRadius: 10, border: `1.5px solid ${abierto ? color : '#cbd5e1'}`, background: '#fff', color: '#1e293b', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer', fontFamily: "'Poppins', sans-serif", minWidth: ancho ? Math.min(ancho, 240) : undefined, justifyContent: 'space-between', maxWidth: '100%' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+          {avatar(actual)}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{etiquetaActual || actual.label}</span>
+          {insignia(actual)}
+        </span>
+        <ChevronDown size={15} style={{ flex: 'none', transform: abierto ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+      </button>
+      {abierto && (
+        <div role="listbox" style={{ position: 'absolute', zIndex: 60, top: 'calc(100% + 6px)', left: 0, minWidth: Math.max(ancho || 0, 280), maxWidth: '90vw', maxHeight: 340, overflowY: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, boxShadow: '0 14px 34px rgba(15,23,42,.18)', padding: 6 }}>
+          {opciones.map(o => (
+            <button key={o.key} type="button" role="option" aria-selected={o.key === valor} onClick={() => { onSelect(o.key); setAbierto(false); }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', width: '100%', textAlign: 'left', padding: '0.6rem 0.7rem', minHeight: 44, borderRadius: 10, border: 0, background: o.key === valor ? 'rgba(0,166,249,.1)' : 'transparent', color: o.key === valor ? color : '#334155', fontWeight: o.key === valor ? 700 : 500, fontSize: '0.84rem', cursor: 'pointer', fontFamily: "'Poppins', sans-serif" }}>
+              {avatar(o)}
+              <span style={{ flex: 1, minWidth: 0 }}>{o.label}</span>
+              {insignia(o)}
+              {o.key === valor && <Check size={15} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface InformeAsesorasDiarioProps {
   pedidos: Pedido[];
   leads: any[];
@@ -1286,237 +1334,38 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
         border: '1px solid #e2e8f0',
         boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
       }}>
-        {/* Pestañas de Modo con scroll horizontal suave en móvil */}
-        <div
-          className="informe-tabs-scroll-container"
-          style={{
-            display: 'flex',
-            gap: '0.45rem',
-            flexWrap: 'nowrap',
-            overflowX: 'auto',
-            WebkitOverflowScrolling: 'touch',
-            scrollbarWidth: 'none',
-            paddingBottom: '2px',
-            maxWidth: '100%'
-          }}
-        >
-          {/* Tab 1: Diario */}
-          <button
-            type="button"
-            onClick={() => setMainViewMode('diario')}
-            style={{
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: mainViewMode === 'diario' ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-              background: mainViewMode === 'diario' ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-              color: mainViewMode === 'diario' ? primaryColor : '#475569',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontFamily: "'Poppins', sans-serif",
-              whiteSpace: 'nowrap',
-              flexShrink: 0
-            }}
-          >
-            <Clock size={15} />
-            <span>Auditoría Diaria por Horas</span>
-          </button>
+        {/* Vista (desplegable) */}
+        <DesplegableInforme
+          valor={mainViewMode}
+          color={primaryColor}
+          ancho={290}
+          onSelect={k => setMainViewMode(k as typeof mainViewMode)}
+          opciones={[
+            { key: 'diario', label: 'Auditoría diaria por horas', icono: <Clock size={15} /> },
+            { key: 'contra_acumulado', label: 'Contra entrega sin confirmar', icono: <Truck size={15} color="#ea580c" />, badge: String(unconfirmedContraOrders.length), badgeBg: '#ea580c' },
+            { key: 'interesados_acumulado', label: 'Interesadas / carritos', icono: <Sparkles size={15} color="#9333ea" />, badge: String(unconfirmedInteresados.length), badgeBg: '#9333ea' },
+            { key: 'pendientes_pago_acumulado', label: 'Pendientes por pago', icono: <CreditCard size={15} color="#d97706" />, badge: String(unconfirmedPendientesPago.length), badgeBg: '#d97706' }
+          ]}
+        />
 
-          {/* Tab 2: Contra Entrega */}
-          <button
-            type="button"
-            onClick={() => setMainViewMode('contra_acumulado')}
-            style={{
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: mainViewMode === 'contra_acumulado' ? '1.5px solid #ea580c' : '1px solid #cbd5e1',
-              background: mainViewMode === 'contra_acumulado' ? '#fff7ed' : '#ffffff',
-              color: mainViewMode === 'contra_acumulado' ? '#ea580c' : '#475569',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontFamily: "'Poppins', sans-serif",
-              whiteSpace: 'nowrap',
-              flexShrink: 0
-            }}
-          >
-            <Truck size={15} color="#ea580c" />
-            <span>🚚 Contra Entrega Sin Confirmar</span>
-            <span style={{
-              background: '#ea580c',
-              color: '#ffffff',
-              padding: '0.1rem 0.45rem',
-              borderRadius: '10px',
-              fontSize: '0.72rem',
-              fontWeight: 600
-            }}>
-              {unconfirmedContraOrders.length}
-            </span>
-          </button>
-
-          {/* Tab 3: Interesadas / Carritos */}
-          <button
-            type="button"
-            onClick={() => setMainViewMode('interesados_acumulado')}
-            style={{
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: mainViewMode === 'interesados_acumulado' ? '1.5px solid #9333ea' : '1px solid #cbd5e1',
-              background: mainViewMode === 'interesados_acumulado' ? '#faf5ff' : '#ffffff',
-              color: mainViewMode === 'interesados_acumulado' ? '#9333ea' : '#475569',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontFamily: "'Poppins', sans-serif",
-              whiteSpace: 'nowrap',
-              flexShrink: 0
-            }}
-          >
-            <Sparkles size={15} color="#9333ea" />
-            <span>✨ Interesadas / Carritos</span>
-            <span style={{
-              background: '#9333ea',
-              color: '#ffffff',
-              padding: '0.1rem 0.45rem',
-              borderRadius: '10px',
-              fontSize: '0.72rem',
-              fontWeight: 600
-            }}>
-              {unconfirmedInteresados.length}
-            </span>
-          </button>
-
-          {/* Tab 4: Pendientes por Pago */}
-          <button
-            type="button"
-            onClick={() => setMainViewMode('pendientes_pago_acumulado')}
-            style={{
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: mainViewMode === 'pendientes_pago_acumulado' ? '1.5px solid #d97706' : '1px solid #cbd5e1',
-              background: mainViewMode === 'pendientes_pago_acumulado' ? '#fffbeb' : '#ffffff',
-              color: mainViewMode === 'pendientes_pago_acumulado' ? '#d97706' : '#475569',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontFamily: "'Poppins', sans-serif",
-              whiteSpace: 'nowrap',
-              flexShrink: 0
-            }}
-          >
-            <CreditCard size={15} color="#d97706" />
-            <span>⏳ Pendientes por Pago</span>
-            <span style={{
-              background: '#d97706',
-              color: '#ffffff',
-              padding: '0.1rem 0.45rem',
-              borderRadius: '10px',
-              fontSize: '0.72rem',
-              fontWeight: 600
-            }}>
-              {unconfirmedPendientesPago.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Acciones: En Vivo + Refrescar + Descargar CSV */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            padding: '0.35rem 0.65rem',
-            borderRadius: '20px',
-            fontSize: '0.74rem',
-            fontWeight: 500,
-            background: '#ecfdf5',
-            color: '#059669',
-            border: '1px solid #a7f3d0'
-          }}>
+        {/* Acciones: en vivo, refrescar, compartir y CSV (compactas) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span title="Los datos se actualizan en tiempo real" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.3rem 0.6rem', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 500, background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
             <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block', boxShadow: '0 0 6px #10b981' }} />
-            En Vivo (Tiempo Real)
+            En vivo
           </span>
-
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            disabled={isRefreshing}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#334155',
-              fontSize: '0.78rem',
-              fontWeight: 500,
-              cursor: 'pointer',
-              fontFamily: "'Poppins', sans-serif"
-            }}
-            title="Sincronizar cambios de Supabase ahora"
-          >
-            <RefreshCw size={14} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
-            <span>{isRefreshing ? 'Actualizando...' : 'Refrescar'}</span>
+          <button type="button" onClick={handleManualRefresh} disabled={isRefreshing} title="Actualizar ahora" aria-label="Actualizar ahora"
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', cursor: 'pointer' }}>
+            <RefreshCw size={16} style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }} />
           </button>
-
-          <button
-            type="button"
-            onClick={() => setShowShareModal(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.5rem 0.95rem',
-              borderRadius: '10px',
-              border: 'none',
-              background: '#16a34a',
-              color: '#ffffff',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(22, 163, 74, 0.28)',
-              fontFamily: "'Poppins', sans-serif"
-            }}
-            title="Compartir resumen y enlace a los dueños por WhatsApp"
-          >
-            <Share2 size={14} />
-            <span>📲 Compartir a Dueños</span>
+          <button type="button" onClick={handleExportCSV} title="Descargar CSV" aria-label="Descargar CSV"
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', borderRadius: '10px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', cursor: 'pointer' }}>
+            <Download size={16} />
           </button>
-
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.5rem 0.85rem',
-              borderRadius: '10px',
-              border: '1px solid #cbd5e1',
-              background: '#ffffff',
-              color: '#334155',
-              fontSize: '0.78rem',
-              fontWeight: 500,
-              cursor: 'pointer',
-              fontFamily: "'Poppins', sans-serif"
-            }}
-          >
-            <Download size={14} />
-            <span>CSV</span>
+          <button type="button" onClick={() => setShowShareModal(true)} title="Compartir resumen y enlace a los dueños por WhatsApp"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0 1rem', height: '40px', borderRadius: '10px', border: 'none', background: '#16a34a', color: '#ffffff', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 8px rgba(22, 163, 74, 0.28)', fontFamily: "'Poppins', sans-serif" }}>
+            <Share2 size={15} />
+            <span>Compartir</span>
           </button>
         </div>
       </div>
@@ -1552,132 +1401,31 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
                 gap: '1rem'
               }}
             >
-              {/* Botones de Período */}
+              {/* Período (desplegable) */}
               <div
                 className="informe-period-btns-container"
                 style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}
               >
-                <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginRight: '0.2rem' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   📅 Período:
                 </span>
-
-                {/* Hoy */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDate(hoyColombiaStr);
-                    setShowCustomDate(false);
+                <DesplegableInforme
+                  valor={isHistorico ? 'historico' : selectedDate === hoyColombiaStr ? 'hoy' : selectedDate === ayerColombiaStr ? 'ayer' : 'otra'}
+                  color={primaryColor}
+                  etiquetaActual={!isHistorico && selectedDate !== hoyColombiaStr && selectedDate !== ayerColombiaStr ? selectedDate : undefined}
+                  onSelect={k => {
+                    if (k === 'hoy') { setSelectedDate(hoyColombiaStr); setShowCustomDate(false); }
+                    else if (k === 'ayer') { setSelectedDate(ayerColombiaStr); setShowCustomDate(false); }
+                    else if (k === 'historico') { setSelectedDate('historico'); setCutoffHour(24); setShowCustomDate(false); }
+                    else { setShowCustomDate(true); }
                   }}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    border: selectedDate === hoyColombiaStr ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                    background: selectedDate === hoyColombiaStr ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                    color: selectedDate === hoyColombiaStr ? primaryColor : '#334155',
-                    fontSize: '0.82rem',
-                    fontWeight: selectedDate === hoyColombiaStr ? 600 : 500,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontFamily: "'Poppins', sans-serif",
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Zap size={14} color={selectedDate === hoyColombiaStr ? primaryColor : '#64748b'} />
-                  <span>Hoy</span>
-                </button>
-
-                {/* Ayer */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDate(ayerColombiaStr);
-                    setShowCustomDate(false);
-                  }}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    border: selectedDate === ayerColombiaStr ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                    background: selectedDate === ayerColombiaStr ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                    color: selectedDate === ayerColombiaStr ? primaryColor : '#334155',
-                    fontSize: '0.82rem',
-                    fontWeight: selectedDate === ayerColombiaStr ? 600 : 500,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontFamily: "'Poppins', sans-serif",
-                    transition: 'all 0.15s ease'
-                  }}
-                >
-                  <Clock size={14} color={selectedDate === ayerColombiaStr ? primaryColor : '#64748b'} />
-                  <span>Ayer</span>
-                </button>
-
-                {/* Todo el Histórico */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedDate('historico');
-                    setCutoffHour(24);
-                    setShowCustomDate(false);
-                  }}
-                  style={{
-                    padding: '0.45rem 0.9rem',
-                    borderRadius: '10px',
-                    border: isHistorico ? '1.5px solid #7c3aed' : '1px solid #cbd5e1',
-                    background: isHistorico ? '#faf5ff' : '#ffffff',
-                    color: isHistorico ? '#7c3aed' : '#334155',
-                    fontSize: '0.82rem',
-                    fontWeight: isHistorico ? 600 : 500,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                    fontFamily: "'Poppins', sans-serif",
-                    transition: 'all 0.15s ease'
-                  }}
-                  title="Ver acumulado de todos los chats de la historia"
-                >
-                  <span>♾️ Todo el Histórico</span>
-                  {allHistorySinAtenderCount > 0 && (
-                    <span style={{
-                      background: '#dc2626',
-                      color: '#ffffff',
-                      borderRadius: '10px',
-                      padding: '0.1rem 0.45rem',
-                      fontSize: '0.7rem',
-                      fontWeight: 600
-                    }}>
-                      {allHistorySinAtenderCount} sin atender
-                    </span>
-                  )}
-                </button>
-
-                {/* Otra Fecha */}
-                <button
-                  type="button"
-                  onClick={() => setShowCustomDate(!showCustomDate)}
-                  style={{
-                    padding: '0.45rem 0.8rem',
-                    borderRadius: '10px',
-                    border: !isHistorico && selectedDate !== hoyColombiaStr && selectedDate !== ayerColombiaStr ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                    background: !isHistorico && selectedDate !== hoyColombiaStr && selectedDate !== ayerColombiaStr ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                    color: !isHistorico && selectedDate !== hoyColombiaStr && selectedDate !== ayerColombiaStr ? primaryColor : '#475569',
-                    fontSize: '0.8rem',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    fontFamily: "'Poppins', sans-serif"
-                  }}
-                >
-                  <Calendar size={14} />
-                  <span>{!isHistorico && selectedDate !== hoyColombiaStr && selectedDate !== ayerColombiaStr ? selectedDate : 'Otra Fecha'}</span>
-                  <ChevronDown size={13} />
-                </button>
+                  opciones={[
+                    { key: 'hoy', label: 'Hoy', icono: <Zap size={15} /> },
+                    { key: 'ayer', label: 'Ayer', icono: <Clock size={15} /> },
+                    { key: 'historico', label: 'Todo el histórico', icono: <span>♾️</span>, badge: allHistorySinAtenderCount > 0 ? `${allHistorySinAtenderCount} sin atender` : undefined, badgeBg: '#dc2626' },
+                    { key: 'otra', label: 'Otra fecha…', icono: <Calendar size={15} /> }
+                  ]}
+                />
               </div>
 
               {/* Hora de Corte */}
@@ -1690,41 +1438,6 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
                     ⏱️ Corte:
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={() => setCutoffHour(16)}
-                    style={{
-                      padding: '0.45rem 0.85rem',
-                      borderRadius: '10px',
-                      border: cutoffHour === 16 ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                      background: cutoffHour === 16 ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                      color: cutoffHour === 16 ? primaryColor : '#334155',
-                      fontSize: '0.8rem',
-                      fontWeight: cutoffHour === 16 ? 600 : 500,
-                      cursor: 'pointer',
-                      fontFamily: "'Poppins', sans-serif"
-                    }}
-                  >
-                    ⭐ 4:00 PM (Control)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCutoffHour(24)}
-                    style={{
-                      padding: '0.45rem 0.85rem',
-                      borderRadius: '10px',
-                      border: cutoffHour === 24 ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                      background: cutoffHour === 24 ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                      color: cutoffHour === 24 ? primaryColor : '#334155',
-                      fontSize: '0.8rem',
-                      fontWeight: cutoffHour === 24 ? 600 : 500,
-                      cursor: 'pointer',
-                      fontFamily: "'Poppins', sans-serif"
-                    }}
-                  >
-                    🌙 Cierre del Día
-                  </button>
 
                   {/* Selector desplegable de más horas */}
                   <select
@@ -1749,12 +1462,12 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
                     <option value={13}>01:00 PM</option>
                     <option value={14}>02:00 PM</option>
                     <option value={15}>03:00 PM</option>
-                    <option value={16}>04:00 PM</option>
+                    <option value={16}>04:00 PM ⭐ Control</option>
                     <option value={17}>05:00 PM</option>
                     <option value={18}>06:00 PM</option>
                     <option value={19}>07:00 PM</option>
                     <option value={20}>08:00 PM</option>
-                    <option value={24}>Todo el día</option>
+                    <option value={24}>Cierre del día</option>
                   </select>
                 </div>
               )}
@@ -1804,79 +1517,18 @@ export const InformeAsesorasDiario: React.FC<InformeAsesorasDiarioProps> = ({
               </div>
             )}
 
-            {/* Fila 2: Filtro Rápido de Asesoras */}
-            <div
-              className="informe-asesoras-filter-row"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.55rem',
-                flexWrap: 'wrap',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid #f1f5f9'
-              }}
-            >
-              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginRight: '0.2rem' }}>
-                👩‍💼 Asesora:
-              </span>
-
-              {/* Botón Ambas / Todas */}
-              <button
-                type="button"
-                onClick={() => setSelectedAsesorId('todas')}
-                style={{
-                  padding: '0.4rem 0.85rem',
-                  borderRadius: '20px',
-                  border: selectedAsesorId === 'todas' ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                  background: selectedAsesorId === 'todas' ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                  color: selectedAsesorId === 'todas' ? primaryColor : '#334155',
-                  fontSize: '0.82rem',
-                  fontWeight: selectedAsesorId === 'todas' ? 600 : 500,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontFamily: "'Poppins', sans-serif"
-                }}
-              >
-                <Users size={14} />
-                <span>👥 Todas las Asesoras</span>
-              </button>
-
-              {/* Botón para cada Asesora */}
-              {asesores.map(a => {
-                const isSelected = selectedAsesorId === a.id;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => setSelectedAsesorId(a.id)}
-                    style={{
-                      padding: '0.35rem 0.8rem',
-                      borderRadius: '20px',
-                      border: isSelected ? `1.5px solid ${primaryColor}` : '1px solid #cbd5e1',
-                      background: isSelected ? 'rgba(0, 166, 249, 0.08)' : '#ffffff',
-                      color: isSelected ? primaryColor : '#334155',
-                      fontSize: '0.82rem',
-                      fontWeight: isSelected ? 600 : 500,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.45rem',
-                      fontFamily: "'Poppins', sans-serif"
-                    }}
-                  >
-                    {a.foto_url ? (
-                      <img src={a.foto_url} alt={a.nombre} style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }} />
-                    ) : (
-                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 600 }}>
-                        {a.nombre.charAt(0)}
-                      </div>
-                    )}
-                    <span>{a.nombre}</span>
-                  </button>
-                );
-              })}
+            {/* Filtro de asesora (desplegable) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>👩‍💼 Asesora:</span>
+              <DesplegableInforme
+                valor={selectedAsesorId}
+                color={primaryColor}
+                onSelect={k => setSelectedAsesorId(k)}
+                opciones={[
+                  { key: 'todas', label: 'Todas las asesoras', icono: <Users size={15} /> },
+                  ...asesores.map(a => ({ key: a.id, label: a.nombre, foto: a.foto_url || null, inicial: a.nombre.charAt(0) }))
+                ]}
+              />
             </div>
 
             {/* Subtítulo aclaratorio simple */}
