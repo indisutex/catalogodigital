@@ -8,6 +8,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
 const ReporteEjecutivo = lazy(() => import('./pages/ReporteEjecutivo'));
 const Bodega = lazy(() => import('./pages/Bodega'));
+const Fabrica = lazy(() => import('./pages/Fabrica'));
 const Vender = lazy(() => import('./pages/Vender'));
 const Marketing = lazy(() => import('./pages/Marketing'));
 const Accesos = lazy(() => import('./pages/Accesos'));
@@ -46,6 +47,7 @@ function App() {
             <Route path="/vender" element={<Vender />} />
             <Route path="/accesos" element={<Accesos />} />
             <Route path="/marketing" element={<Marketing />} />
+            <Route path="/fabrica" element={<Fabrica />} />
 
             {/* Informe Ejecutivo Compartible para Propietarios y Directores */}
             <Route path="/reporte" element={<ReporteEjecutivo />} />

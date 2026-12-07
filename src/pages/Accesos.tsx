@@ -12,6 +12,7 @@ const I = {
   mega: <path d="M4 10v4h3l7 4V6L7 10H4Zm12-1.5a4 4 0 0 1 0 7" />,
   tuerca: <><circle cx="12" cy="12" r="3" /><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1" /></>,
   grafico: <path d="M4 20V10m6 10V4m6 16v-7m4 7H3" />,
+  tijera: <path d="M6 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm0 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Zm2 -.5L20 5M8 12.5 20 19" />,
   tienda: <path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3" />
 };
 
@@ -21,7 +22,8 @@ const GRUPOS: Grupo[] = [
     { titulo: 'Bodega', texto: 'Ventas entrantes, alistamiento, conteo y envíos.', ruta: '/bodega', icono: 'caja', color: '#6366f1' }
   ] },
   { nombre: 'Crecimiento', items: [
-    { titulo: 'Marketing', texto: 'Publica en Instagram, TikTok y Facebook desde un solo lugar.', ruta: '/marketing', icono: 'mega', color: '#f59e0b', etiqueta: 'Nuevo' }
+    { titulo: 'Marketing', texto: 'Publica en Instagram, TikTok y Facebook desde un solo lugar.', ruta: '/marketing', icono: 'mega', color: '#f59e0b', etiqueta: 'Nuevo' },
+    { titulo: 'Fábrica', texto: 'Prueba diseños sobre la prenda, mira medidas y prepara la plantilla para calandra.', ruta: '/fabrica', icono: 'tijera', color: '#8b5cf6', etiqueta: 'Nuevo' }
   ] },
   { nombre: 'Gestión', items: [
     { titulo: 'Administrador', texto: 'Productos, precios, pedidos y panel de asesores.', ruta: '/admin', icono: 'tuerca', color: '#64748b' },
