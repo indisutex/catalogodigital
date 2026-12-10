@@ -75,7 +75,7 @@ export function AvisoPlanAdmin() {
         <b>{vencido ? 'Límite de la base de datos alcanzado' : 'Límite de la base de datos próximo'}</b>
         <span>
           {vencido
-            ? `Se llegó a la fecha de corte (${bonita(CORTE_PLAN)}) y al límite de uso de usuarios de Supabase. Amplía el plan de la base de datos para reactivar a los asesores; mientras tanto están bloqueados.`
+            ? `Fecha de corte ${bonita(CORTE_PLAN)}. Hoy el bloqueo es por uso y límite de la base de datos (Supabase): amplía el plan para reactivar a los asesores.`
             : `Estás cerca del límite de uso de usuarios de la base de datos (Supabase). Amplía el plan antes del corte, el ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}), para evitar que los asesores queden bloqueados.`}
         </span>
       </div>
@@ -94,7 +94,7 @@ export function BloqueoPlan() {
         <div className="big">⏸️</div>
         <h2>Límite de la base de datos alcanzado</h2>
         <div className="fecha">Fecha de corte {bonita(CORTE_PLAN)}</div>
-        <p>Se alcanzó el límite de uso de usuarios del plan actual de la base de datos. Hay que ampliar el plan de Supabase para seguir trabajando.</p>
+        <p>Hoy el bloqueo es por uso y límite de la base de datos. Hay que ampliar el plan de Supabase para seguir trabajando.</p>
         <p>Por ahora no puedes crear pedidos ni usar el panel. Avísale al administrador: apenas se confirme el pago, todo vuelve a funcionar solo.</p>
       </div>
     </div>
