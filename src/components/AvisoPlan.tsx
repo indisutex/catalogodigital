@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabase';
 export const CORTE_PLAN = '2026-12-26';
 const DIAS_AVISO = 15;
 const DIAS_PAGO = 30;
-const URL_PAGO = 'https://supabase.com/dashboard/project/dowbsbxvxjzjjhyqmyfr/settings/billing/subscription';
 
 const hoyISO = () => {
   const d = new Date();
@@ -66,8 +65,7 @@ const CSS = `
 
 // Aviso para el administrador (rosado y azul)
 export function AvisoPlanAdmin() {
-  const { vencido, porVencer, faltan, marcarPagado } = useEstadoPlan();
-  const [ocupado, setOcupado] = useState(false);
+  const { vencido, porVencer, faltan } = useEstadoPlan();
   if (!vencido && !porVencer) return null;
   return (
     <div className={`ap-banner ${vencido ? 'rojo' : ''}`}>
@@ -80,10 +78,6 @@ export function AvisoPlanAdmin() {
             ? `Se llegó a la fecha de corte (${bonita(CORTE_PLAN)}) y al límite de uso de usuarios de Supabase. Amplía el plan de la base de datos para reactivar a los asesores; mientras tanto están bloqueados.`
             : `Estás cerca del límite de uso de usuarios de la base de datos (Supabase). Amplía el plan antes del corte, el ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}), para evitar que los asesores queden bloqueados.`}
         </span>
-      </div>
-      <div className="ap-btns">
-        <a className="ap-b" href={URL_PAGO} target="_blank" rel="noreferrer">Ir a pagar ↗</a>
-        <button className="ap-b p" disabled={ocupado} onClick={async () => { setOcupado(true); const ok = await marcarPagado(); setOcupado(false); if (!ok) alert('No se pudo guardar. Ejecuta primero el SQL de plan_pagado_hasta.'); }}>Ya pagué</button>
       </div>
     </div>
   );
