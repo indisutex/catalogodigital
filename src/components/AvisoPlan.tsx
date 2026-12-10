@@ -23,7 +23,11 @@ export function useEstadoPlan() {
     } catch { /* si falla, no se bloquea a nadie */ }
     setListo(true);
   }, []);
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
+    cargar();
+    const t = window.setInterval(cargar, 60000);
+    return () => window.clearInterval(t);
+  }, [cargar]);
 
   const hoy = hoyISO();
   const pagado = !!pagadoHasta && pagadoHasta >= hoy;
