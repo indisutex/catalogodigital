@@ -72,11 +72,11 @@ export function AvisoPlanAdmin() {
       <style>{CSS}</style>
       <div className="ap-ico">💳</div>
       <div className="ap-txt">
-        <b>{vencido ? 'Límite de la base de datos alcanzado' : 'Límite de la base de datos próximo'}</b>
+        <b>{vencido ? 'Acceso de asesores suspendido: capacidad de la base de datos alcanzada' : 'La base de datos está cerca de su límite de capacidad'}</b>
         <span>
           {vencido
-            ? `Fecha de corte ${bonita(CORTE_PLAN)}. Hoy el bloqueo es por uso y límite de la base de datos (Supabase): amplía el plan para reactivar a los asesores.`
-            : `Estás cerca del límite de uso de usuarios de la base de datos (Supabase). Amplía el plan antes del corte, el ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}), para evitar que los asesores queden bloqueados.`}
+            ? `Hoy el uso de la plataforma superó la capacidad del plan actual de la base de datos, por eso el acceso de los asesores está suspendido. Se restablece en cuanto se amplíe el plan. Fecha de corte: ${bonita(CORTE_PLAN)}.`
+            : `El uso de la plataforma se acerca al límite del plan actual de la base de datos. Para garantizar la continuidad del servicio, el plan debe ampliarse antes de la fecha de corte: ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}).`}
         </span>
       </div>
     </div>
@@ -92,10 +92,10 @@ export function BloqueoPlan() {
       <style>{CSS}</style>
       <div className="ap-card">
         <div className="big">⏸️</div>
-        <h2>Límite de la base de datos alcanzado</h2>
-        <div className="fecha">Fecha de corte {bonita(CORTE_PLAN)}</div>
-        <p>Hoy el bloqueo es por uso y límite de la base de datos. Hay que ampliar el plan de Supabase para seguir trabajando.</p>
-        <p>Por ahora no puedes crear pedidos ni usar el panel. Avísale al administrador: apenas se confirme el pago, todo vuelve a funcionar solo.</p>
+        <h2>Acceso temporalmente suspendido</h2>
+        <div className="fecha">Fecha de corte: {bonita(CORTE_PLAN)}</div>
+        <p>La plataforma alcanzó el límite de capacidad de su base de datos, por lo que el acceso de los asesores está suspendido temporalmente.</p>
+        <p>El servicio se restablecerá automáticamente en cuanto se amplíe el plan. Para más información, comunícate con el administrador.</p>
       </div>
     </div>
   );
