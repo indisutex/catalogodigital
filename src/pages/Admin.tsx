@@ -8145,7 +8145,7 @@ export default function Admin() {
   // ── MAIN DASHBOARD ──
   return (
     <div className="admin-app">
-      {role !== 'admin' && <BloqueoPlan />}
+      <BloqueoPlan cerrable={role === 'admin'} />
       {/* SIDEBAR */}
       <aside className={`admin-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <SidebarContent 

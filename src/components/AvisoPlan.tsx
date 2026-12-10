@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase';
 
 // Corte del cobro de la base de datos (Supabase). Cambiar aquí cuando cambie la fecha.
 export const CORTE_PLAN = '2026-12-26';
-const DIAS_AVISO = 15;
 const DIAS_PAGO = 30;
 
 const hoyISO = () => {
@@ -29,8 +28,9 @@ export function useEstadoPlan() {
   const hoy = hoyISO();
   const pagado = !!pagadoHasta && pagadoHasta >= hoy;
   const faltan = dias(hoy, CORTE_PLAN);
-  const vencido = listo && !pagado && faltan <= 0;
-  const porVencer = listo && !pagado && faltan > 0 && faltan <= DIAS_AVISO;
+  // El límite de capacidad ya se alcanzó: el aviso y el bloqueo rigen hasta que se registre la ampliación del plan
+  const vencido = listo && !pagado;
+  const porVencer = false;
 
   const marcarPagado = async () => {
     const d = new Date(); d.setDate(d.getDate() + DIAS_PAGO);
@@ -52,6 +52,13 @@ const CSS = `
 .ap-banner.rojo .ap-txt b{color:#be123c}
 .ap-txt span{display:block;font-size:.8rem;font-weight:400;color:#475569;margin-top:2px;line-height:1.4}
 .ap-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ap-largo p{margin:6px 0 0;font-size:.8rem;font-weight:400;color:#475569;line-height:1.5}
+.ap-largo b{display:inline;font-size:inherit}
+.ap-largo>b:first-child{display:block;font-size:.95rem;margin-bottom:2px}
+.ap-izq{text-align:left;margin-bottom:10px}
+.ap-izq p{font-size:.85rem}
+.ap-card b{font-weight:600;color:#1e293b}
+.ap-card h2{font-size:1.2rem}
 .ap-b{border:1px solid #c7d2fe;background:#fff;color:#3730a3;border-radius:999px;padding:8px 16px;font:500 .82rem 'Poppins',system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .ap-b.p{background:linear-gradient(90deg,#ec4899,#6366f1);border-color:transparent;color:#fff}
 .ap-b:disabled{opacity:.6}
@@ -63,39 +70,46 @@ const CSS = `
 .ap-card .fecha{display:inline-block;margin:6px 0 14px;padding:6px 14px;border-radius:999px;background:#fdf2f8;border:1px solid #fbcfe8;color:#be185d;font-weight:600;font-size:.82rem}
 `;
 
+const CUERPO = (
+  <>
+    <p><b>Fecha de vencimiento del plan:</b> {bonita(CORTE_PLAN)}.</p>
+    <p>Se informa que, a la fecha, la infraestructura de base de datos alojada en Supabase ha alcanzado el límite máximo de capacidad de usuarios y accesos establecido en el plan vigente, debido al incremento en la demanda y actividad de la plataforma.</p>
+    <p>Aunque el servicio tiene vigencia hasta el {bonita(CORTE_PLAN).replace(/^(\d+)\/12\/(\d+)$/, '$1 de diciembre de $2')}, los niveles actuales de utilización requieren una <b>ampliación anticipada del plan</b>, con el fin de garantizar la continuidad operativa, estabilidad y disponibilidad de la infraestructura.</p>
+    <p><b>Acción requerida:</b> actualización del plan de Supabase de manera inmediata.</p>
+  </>
+);
+
 // Aviso para el administrador (rosado y azul)
 export function AvisoPlanAdmin() {
-  const { vencido, porVencer, faltan } = useEstadoPlan();
-  if (!vencido && !porVencer) return null;
+  const { vencido } = useEstadoPlan();
+  if (!vencido) return null;
   return (
-    <div className={`ap-banner ${vencido ? 'rojo' : ''}`}>
+    <div className="ap-banner rojo">
       <style>{CSS}</style>
-      <div className="ap-ico">💳</div>
-      <div className="ap-txt">
-        <b>{vencido ? 'Acceso de asesores suspendido: capacidad de la base de datos alcanzada' : 'La base de datos está cerca de su límite de capacidad'}</b>
-        <span>
-          {vencido
-            ? `Hoy el uso de la plataforma superó la capacidad del plan actual de la base de datos, por eso el acceso de los asesores está suspendido. Se restablece en cuanto se amplíe el plan. Fecha de corte: ${bonita(CORTE_PLAN)}.`
-            : `El uso de la plataforma se acerca al límite del plan actual de la base de datos. Para garantizar la continuidad del servicio, el plan debe ampliarse antes de la fecha de corte: ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}).`}
-        </span>
+      <div className="ap-ico">⚠️</div>
+      <div className="ap-txt ap-largo">
+        <b>Notificación técnica – Supabase</b>
+        {CUERPO}
+        <span>Mientras tanto, el acceso de los asesores permanece suspendido.</span>
       </div>
     </div>
   );
 }
 
-// Pantalla que bloquea a los asesores cuando el plan está vencido
-export function BloqueoPlan() {
+// Pantalla que bloquea a los asesores mientras el plan no se amplíe
+export function BloqueoPlan({ cerrable = false }: { cerrable?: boolean }) {
   const { vencido } = useEstadoPlan();
-  if (!vencido) return null;
+  const [visto, setVisto] = useState(() => { try { return sessionStorage.getItem('aviso_plan_visto') === '1'; } catch { return false; } });
+  if (!vencido || (cerrable && visto)) return null;
   return (
     <div className="ap-bloqueo" role="alertdialog" aria-modal="true">
       <style>{CSS}</style>
       <div className="ap-card">
         <div className="big">⏸️</div>
-        <h2>Acceso temporalmente suspendido</h2>
-        <div className="fecha">Fecha de corte: {bonita(CORTE_PLAN)}</div>
-        <p>La plataforma alcanzó el límite de capacidad de su base de datos, por lo que el acceso de los asesores está suspendido temporalmente.</p>
-        <p>El servicio se restablecerá automáticamente en cuanto se amplíe el plan. Para más información, comunícate con el administrador.</p>
+        <h2>Notificación técnica – Supabase</h2>
+        <div className="ap-izq">{CUERPO}</div>
+        <p style={{ fontSize: '.8rem' }}>{cerrable ? 'El acceso de los asesores permanece suspendido hasta que se amplíe el plan.' : 'El servicio se restablecerá automáticamente cuando se amplíe el plan.'}</p>
+        {cerrable && <button className="ap-b p" onClick={() => { try { sessionStorage.setItem('aviso_plan_visto', '1'); } catch { /* ignorar */ } setVisto(true); }}>Entendido</button>}
       </div>
     </div>
   );
