@@ -74,10 +74,11 @@ export function AvisoPlanAdmin() {
       <style>{CSS}</style>
       <div className="ap-ico">💳</div>
       <div className="ap-txt">
-        <b>{vencido ? 'Hoy toca pagar Supabase: los asesores están bloqueados' : `Cobro de Supabase en ${faltan} día${faltan === 1 ? '' : 's'}`}</b>
+        <b>{vencido ? 'Límite de la base de datos alcanzado' : 'Límite de la base de datos próximo'}</b>
         <span>
-          Fecha de corte {bonita(CORTE_PLAN)} · cobro anidado a Supabase por límite de uso de usuarios. Al llegar al corte hay que ampliar el plan de la base de datos;
-          si no se paga, el sistema se bloquea para los asesores y la plataforma se pone lenta para todos los negocios.
+          {vencido
+            ? `Se llegó a la fecha de corte (${bonita(CORTE_PLAN)}) y al límite de uso de usuarios de Supabase. Amplía el plan de la base de datos para reactivar a los asesores; mientras tanto están bloqueados.`
+            : `Estás cerca del límite de uso de usuarios de la base de datos (Supabase). Amplía el plan antes del corte, el ${bonita(CORTE_PLAN)} (faltan ${faltan} día${faltan === 1 ? '' : 's'}), para evitar que los asesores queden bloqueados.`}
         </span>
       </div>
       <div className="ap-btns">
@@ -97,9 +98,9 @@ export function BloqueoPlan() {
       <style>{CSS}</style>
       <div className="ap-card">
         <div className="big">⏸️</div>
-        <h2>Sistema en pausa temporal</h2>
+        <h2>Límite de la base de datos alcanzado</h2>
         <div className="fecha">Fecha de corte {bonita(CORTE_PLAN)}</div>
-        <p>Se alcanzó el límite de uso de usuarios de la base de datos. Hay que ampliar el plan de Supabase para seguir trabajando.</p>
+        <p>Se alcanzó el límite de uso de usuarios del plan actual de la base de datos. Hay que ampliar el plan de Supabase para seguir trabajando.</p>
         <p>Por ahora no puedes crear pedidos ni usar el panel. Avísale al administrador: apenas se confirme el pago, todo vuelve a funcionar solo.</p>
       </div>
     </div>
