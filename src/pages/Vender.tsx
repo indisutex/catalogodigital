@@ -15,6 +15,7 @@ import { compressImage } from '../lib/imageCompression';
 import { iaDisponible, leerConIA, prepararImagen, armarRevision, MAX_CAPTURAS } from '../lib/leerPedido';
 import { cargarStock, repartir, textoStock } from '../lib/stock';
 import type { MapaStock } from '../lib/stock';
+import { BloqueoPlan } from '../components/AvisoPlan';
 import type { ImagenIA, IaRevision, IaLinea } from '../lib/leerPedido';
 
 // Vendedor general: entra con su PIN y puede vender para cualquier marca
@@ -1160,6 +1161,7 @@ export default function Vender() {
   return (
     <div className="vd" style={raiz}>
       <style>{CSS}</style>
+      <BloqueoPlan />
       <header className="vd-top">
         <span className="vd-brand">
           {config.logo_url && <span style={{ width: 38, height: 38, borderRadius: 10, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 3, flex: 'none' }}><img src={config.logo_url} alt="" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} /></span>}
