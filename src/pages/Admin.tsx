@@ -71,7 +71,7 @@ const getGoogleDriveThumbnailUrl = (url: string) => {
 
 import { deduplicateTallas, encodeExtraImage, decodeExtraImage, isMediaVideo, buildUnifiedImages, getVariantImageUrl } from '../lib/mediaUtils';
 import ZonificacionModule from '../components/ZonificacionModule';
-import { AvisoPlanAdmin, BloqueoPlan } from '../components/AvisoPlan';
+import { BloqueoPlan } from '../components/AvisoPlan';
 
 type FamilyDetailedPrices = Record<string, { detal?: string; mayor?: string; p50?: string; deshabilitado?: boolean }>;
 
@@ -8145,7 +8145,7 @@ export default function Admin() {
   // ── MAIN DASHBOARD ──
   return (
     <div className="admin-app">
-      <BloqueoPlan cerrable={role === 'admin'} />
+      <BloqueoPlan />
       {/* SIDEBAR */}
       <aside className={`admin-sidebar ${isSidebarCollapsed ? 'collapsed' : ''} ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
         <SidebarContent 
@@ -9537,7 +9537,6 @@ export default function Admin() {
         </div>
 
         <div className="admin-content">
-          {role === 'admin' && <AvisoPlanAdmin />}
 
           {/* ── PRODUCTS TAB ── */}
           {activeTab === 'productos' && (

@@ -63,7 +63,7 @@ const CSS = `
 .ap-b.p{background:linear-gradient(90deg,#ec4899,#6366f1);border-color:transparent;color:#fff}
 .ap-b:disabled{opacity:.6}
 .ap-bloqueo{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,rgba(253,242,248,.97),rgba(224,231,255,.97));backdrop-filter:blur(8px);font-family:'Poppins',system-ui,sans-serif}
-.ap-card{max-width:520px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:28px;padding:34px 30px;text-align:center;box-shadow:0 24px 70px rgba(79,70,229,.15)}
+.ap-card{max-width:640px;width:100%;background:#fff;border:1px solid #e2e8f0;border-radius:28px;padding:38px 36px;text-align:center;box-shadow:0 24px 70px rgba(79,70,229,.15)}
 .ap-card .big{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:linear-gradient(135deg,#fce7f3,#e0e7ff);display:flex;align-items:center;justify-content:center;font-size:30px}
 .ap-card h2{margin:0 0 8px;font-size:1.35rem;font-weight:600;color:#0f172a}
 .ap-card p{margin:0 0 10px;font-size:.92rem;font-weight:400;color:#475569;line-height:1.55}
@@ -97,10 +97,9 @@ export function AvisoPlanAdmin() {
 }
 
 // Pantalla que bloquea a los asesores mientras el plan no se amplíe
-export function BloqueoPlan({ cerrable = false }: { cerrable?: boolean }) {
+export function BloqueoPlan() {
   const { vencido } = useEstadoPlan();
-  const [visto, setVisto] = useState(() => { try { return sessionStorage.getItem('aviso_plan_visto') === '1'; } catch { return false; } });
-  if (!vencido || (cerrable && visto)) return null;
+  if (!vencido) return null;
   return (
     <div className="ap-bloqueo" role="alertdialog" aria-modal="true">
       <style>{CSS}</style>
@@ -108,8 +107,7 @@ export function BloqueoPlan({ cerrable = false }: { cerrable?: boolean }) {
         <div className="big">⏸️</div>
         <h2>Notificación técnica – Supabase</h2>
         <div className="ap-izq">{CUERPO}</div>
-        <p style={{ fontSize: '.8rem' }}>{cerrable ? 'El acceso de los asesores permanece suspendido hasta que se amplíe el plan.' : 'El servicio se restablecerá automáticamente cuando se amplíe el plan.'}</p>
-        {cerrable && <button className="ap-b p" onClick={() => { try { sessionStorage.setItem('aviso_plan_visto', '1'); } catch { /* ignorar */ } setVisto(true); }}>Entendido</button>}
+        <p style={{ fontSize: '.8rem' }}>El servicio se restablecerá automáticamente cuando se amplíe el plan.</p>
       </div>
     </div>
   );
