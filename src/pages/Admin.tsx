@@ -9930,7 +9930,7 @@ export default function Admin() {
                         const mainDisplayImg = p.imagen_url || (p.imagenes_extra && p.imagenes_extra.length > 0 ? decodeExtraImage(p.imagenes_extra[0]).url : '');
 
                         return (
-                          <div key={p.id} className="product-card" style={{ opacity: p.oculto ? 0.5 : 1, filter: p.oculto ? 'grayscale(100%)' : 'none', background: p.oculto ? '#f8fafc' : 'white' }}>
+                          <div key={p.id} className={`product-card${p.oculto ? ' is-oculto' : ''}`} style={{ opacity: p.oculto ? 0.5 : 1, filter: p.oculto ? 'grayscale(100%)' : 'none', background: p.oculto ? '#f8fafc' : 'white' }}>
                             <div className="product-card-img" style={{ position: 'relative' }}>
                               {mainDisplayImg ? (
                                 <img src={mainDisplayImg} alt={p.nombre} />
@@ -11802,7 +11802,7 @@ export default function Admin() {
                         }
                         
                         return (
-                        <div key={p.id} className="product-card" style={{ opacity: isHiddenLocally ? 0.5 : 1, filter: isHiddenLocally ? 'grayscale(100%)' : 'none', background: isHiddenLocally ? '#f8fafc' : 'white' }}>
+                        <div key={p.id} className={`product-card${isHiddenLocally ? ' is-oculto' : ''}`} style={{ opacity: isHiddenLocally ? 0.5 : 1, filter: isHiddenLocally ? 'grayscale(100%)' : 'none', background: isHiddenLocally ? '#f8fafc' : 'white' }}>
                           <div className="product-card-img">
                             {p.imagen_url ? (
                               <img src={p.imagen_url} alt={p.nombre} />

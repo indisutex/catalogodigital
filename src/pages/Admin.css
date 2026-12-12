@@ -4525,3 +4525,26 @@ button:active { transform: scale(0.95); }
 
 
 
+
+
+/* Producto oculto: gris y con etiqueta, también en celular */
+.product-card.is-oculto {
+  opacity: 0.5 !important;
+  filter: grayscale(1) !important;
+  -webkit-filter: grayscale(1) !important;
+  background: #f8fafc !important;
+  position: relative;
+}
+.product-card.is-oculto::before {
+  content: 'OCULTO';
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #334155;
+  color: #fff;
+  font: 600 0.62rem 'Poppins', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
