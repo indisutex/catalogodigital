@@ -11504,7 +11504,7 @@ export default function Admin() {
                     })();
 
                     return (
-                      <div key={p.id} className="product-card">
+                      <div key={p.id} className={`product-card${p.oculto ? ' is-oculto' : ''}`}>
                         <div className="product-card-img" style={{ position: 'relative' }}>
                           {/* Stock Floating Badge */}
                           <span style={{
