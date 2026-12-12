@@ -18109,7 +18109,7 @@ export default function Admin() {
                                   (productos.find((p: any) => p.id === prod.id || (p.referencia && p.referencia === prod.referencia))?.imagen_url);
 
                                 return (
-                                  <div key={idx} style={{ display: 'flex', alignItems: 'center', background: '#f8fafc', padding: '0.45rem 0.65rem', borderRadius: '12px', border: '1px solid #e2e8f0', gap: '0.45rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                                  <div key={idx} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', background: '#f8fafc', padding: '0.45rem 0.65rem', borderRadius: '12px', border: '1px solid #e2e8f0', gap: '0.45rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
                                     {/* Miniatura */}
                                     {prodImg ? (
                                       <img src={prodImg} alt="" style={{ width: '38px', height: '38px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #e2e8f0', background: '#ffffff', flexShrink: 0 }} />
@@ -18120,7 +18120,7 @@ export default function Admin() {
                                     )}
 
                                     {/* Info Producto */}
-                                    <div style={{ flex: '1 1 0%', minWidth: 0, overflow: 'hidden' }}>
+                                    <div style={{ flex: '1 1 120px', minWidth: '120px', overflow: 'hidden' }}>
                                       <h5
                                         style={{
                                           margin: 0,
