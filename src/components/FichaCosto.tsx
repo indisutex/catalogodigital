@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { TALLAS, SUPERIORES, INFERIORES, medidasPrenda, piezasDePrenda, acomodar } from '../lib/fabrica';
 import type { Talla, Superior, Inferior, Pieza } from '../lib/fabrica';
 
@@ -9,6 +10,7 @@ interface Params {
 }
 const VACIO: Params = { anchoRollo: 150, telaMetro: 0, papelMetro: 0, calandraMetro: 0, corte: 0, confeccion: 0, insumos: 0, otrosPct: 5, margenDetal: 100, margenMayor: 60, merma: 3 };
 
+interface Prod { id: string; nombre: string; referencia?: string; costo?: number | null; precio_detal?: number | null; precio?: number | null; precio_por_mayor?: number | null; tenant_id?: string }
 const cop = (n: number) => '$' + Math.round(n).toLocaleString('es-CO');
 const num = (v: string) => { const n = Number(v.replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
 
@@ -24,6 +26,15 @@ export default function FichaCosto() {
   const [p, setP] = useState<Params>(cargar);
   const [nombre, setNombre] = useState('');
   const [talla, setTalla] = useState<Talla>('M');
+  const [prods, setProds] = useState<Prod[]>([]);
+  const [prodId, setProdId] = useState('');
+  const [aviso, setAviso] = useState('');
+
+  useEffect(() => {
+    supabase.from('productos').select('id,nombre,referencia,costo,precio_detal,precio,precio_por_mayor,tenant_id').order('nombre').limit(2000)
+      .then(({ data }) => setProds((data as Prod[]) || []), () => { /* sin conexión */ });
+  }, []);
+  const prod = prods.find(x => x.id === prodId);
 
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* ignorar */ } }, [p]);
   const set = (k: keyof Params) => (e: React.ChangeEvent<HTMLInputElement>) => setP(o => ({ ...o, [k]: num(e.target.value) }));
@@ -54,6 +65,20 @@ export default function FichaCosto() {
     return { hoja, prendas, metros, metrosPrenda, aprov, tela, papel, calandra, mano, otros, costo, detal: precio(p.margenDetal), mayor: precio(p.margenMayor) };
   }, [lote, sup, inf, p]);
 
+  const guardarCosto = async () => {
+    if (!prod || !calc) return;
+    if (!window.confirm(`Guardar ${cop(calc.costo)} como costo de "${prod.nombre}"?`)) return;
+    const { error } = await supabase.from('productos').update({ costo: Math.round(calc.costo) }).eq('id', prod.id);
+    if (error) { setAviso('No se pudo guardar: ' + error.message); return; }
+    setProds(l => l.map(x => x.id === prod.id ? { ...x, costo: Math.round(calc.costo) } : x));
+    setAviso('Costo guardado en el producto.');
+  };
+  const margen = (precio: number | null | undefined, costo: number) => (precio && precio > 0 && costo > 0 ? ((precio - costo) / precio) * 100 : null);
+  const conCosto = useMemo(() => prods
+    .filter(x => (x.costo || 0) > 0)
+    .map(x => ({ x, mD: margen(x.precio_detal || x.precio, x.costo || 0), mM: margen(x.precio_por_mayor, x.costo || 0) }))
+    .sort((a, b) => (a.mD ?? 999) - (b.mD ?? 999)).slice(0, 12), [prods]);
+
   const medidas = useMemo(() => medidasPrenda(sup, inf, talla), [sup, inf, talla]);
   const nSup = SUPERIORES.find(s => s.id === sup)?.nombre || '';
   const nInf = INFERIORES.find(s => s.id === inf)?.nombre || '';
@@ -73,6 +98,10 @@ export default function FichaCosto() {
           <label className="fc-campo"><span>Nombre / referencia</span><div><input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej. Pijama navideña BP" /></div></label>
           <label className="fc-campo"><span>Parte de arriba</span><div><select value={sup} onChange={e => setSup(e.target.value as Superior)}>{SUPERIORES.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></div></label>
           <label className="fc-campo"><span>Parte de abajo</span><div><select value={inf} onChange={e => setInf(e.target.value as Inferior)}>{INFERIORES.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></div></label>
+          <label className="fc-campo"><span>Producto del catálogo (para guardar y comparar)</span><div><select value={prodId} onChange={e => { setProdId(e.target.value); setAviso(''); const q = prods.find(x => x.id === e.target.value); if (q && !nombre) setNombre(q.nombre); }}>
+            <option value="">— Sin producto —</option>
+            {prods.map(x => <option key={x.id} value={x.id}>{x.referencia ? `${x.referencia} · ` : ''}{x.nombre}</option>)}
+          </select></div></label>
           <span className="fc-sub">Unidades por talla (tizada mixta)</span>
           <div className="fc-tallas">
             {TALLAS.map(t => (
@@ -135,6 +164,28 @@ export default function FichaCosto() {
                 <tr><td>Precio sugerido mayor</td><td>{cop(calc.mayor)}</td></tr>
                 <tr className="fc-total"><td>Costo del lote ({calc.prendas} prendas)</td><td>{cop(calc.costo * calc.prendas)}</td></tr>
               </tbody></table>
+              {prod && (
+                <>
+                  <h3>Rentabilidad contra el catálogo</h3>
+                  <table className="fc-tabla"><tbody>
+                    <tr><td>Precio detal en catálogo</td><td>{cop(prod.precio_detal || prod.precio || 0)} · margen {margen(prod.precio_detal || prod.precio, calc.costo)?.toFixed(0) ?? '—'}%</td></tr>
+                    <tr><td>Precio por mayor en catálogo</td><td>{prod.precio_por_mayor ? `${cop(prod.precio_por_mayor)} · margen ${margen(prod.precio_por_mayor, calc.costo)?.toFixed(0)}%` : '—'}</td></tr>
+                    <tr><td>Costo guardado hoy</td><td>{prod.costo ? cop(prod.costo) : 'Sin costo'}</td></tr>
+                  </tbody></table>
+                  <div className="fc-acc"><button className="fb-link" onClick={guardarCosto}>Guardar este costo en el producto</button>{aviso && <span className="fb-nota">{aviso}</span>}</div>
+                </>
+              )}
+            </>
+          )}
+
+          {conCosto.length > 0 && (
+            <>
+              <h3>Productos con menor margen</h3>
+              <table className="fc-tabla"><tbody>
+                {conCosto.map(({ x, mD, mM }) => (
+                  <tr key={x.id}><td>{x.referencia ? `${x.referencia} · ` : ''}{x.nombre}</td><td>costo {cop(x.costo || 0)} · detal {mD === null ? '—' : mD.toFixed(0) + '%'} · mayor {mM === null ? '—' : mM.toFixed(0) + '%'}</td></tr>
+                ))}
+              </tbody></table>
             </>
           )}
 
@@ -174,6 +225,7 @@ const CSS = `
 .fc-kpis small{display:block;font-size:.7rem;color:#64748b}
 .fc-kpis b{font-size:1.05rem;font-weight:600;color:#0f172a}
 @media(max-width:560px){.fc-kpis{grid-template-columns:repeat(2,1fr)}}
+.fc-acc{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .fc-tizada{width:100%;max-height:420px;border-radius:12px;background:#fff}
 .fc-tabla{width:100%;border-collapse:collapse;font-size:.85rem}
 .fc-tabla td{padding:8px 4px;border-bottom:1px solid #f1f5f9;color:#475569}
