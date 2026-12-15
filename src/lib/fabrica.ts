@@ -256,6 +256,38 @@ export function acomodar(items: { pieza: Pieza; cantidad: number }[], anchoRollo
   return { colocadas, ancho: anchoRollo, alto: y + fila + margen, piezas: todas.length };
 }
 
+// Tizada compacta (estimación): rellena huecos y permite girar piezas 90°
+export interface ColocadaRot { pieza: Pieza; x: number; y: number; rot: boolean }
+export interface HojaCompacta { colocadas: ColocadaRot[]; ancho: number; alto: number; piezas: number }
+
+export function acomodarCompacto(items: { pieza: Pieza; cantidad: number }[], anchoRollo: number, margen = 2, hueco = 4): HojaCompacta {
+  const todas: Pieza[] = [];
+  for (const it of items) for (let k = 0; k < it.cantidad; k++) todas.push(it.pieza);
+  todas.sort((a, b) => b.w * b.h - a.w * a.h);
+  const W = Math.floor(anchoRollo - 2 * margen);
+  const sky = new Array<number>(W).fill(margen);
+  const colocadas: ColocadaRot[] = [];
+  let alto = margen;
+  for (const p of todas) {
+    let mejor: { x: number; y: number; w: number; h: number; rot: boolean; fin: number } | null = null;
+    for (const rot of [false, true]) {
+      const w = Math.ceil((rot ? p.h : p.w) + 3), h = (rot ? p.w : p.h) + 3;
+      if (w > W) continue;
+      for (let x = 0; x + w <= W; x++) {
+        let y = 0;
+        for (let k = x; k < x + w; k++) if (sky[k] > y) y = sky[k];
+        const fin = y + h;
+        if (!mejor || fin < mejor.fin - 0.01 || (Math.abs(fin - mejor.fin) < 0.01 && y < mejor.y)) mejor = { x, y, w, h, rot, fin };
+      }
+    }
+    if (!mejor) continue;
+    for (let k = mejor.x; k < mejor.x + mejor.w; k++) sky[k] = mejor.fin + hueco;
+    colocadas.push({ pieza: p, x: mejor.x + margen, y: mejor.y, rot: mejor.rot });
+    alto = Math.max(alto, mejor.fin);
+  }
+  return { colocadas, ancho: anchoRollo, alto: alto + margen, piezas: todas.length };
+}
+
 // ───────────── Estampado y dibujo en canvas ─────────────
 export interface OpcionesEstampado {
   imagen: HTMLImageElement | null;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { TALLAS, SUPERIORES, INFERIORES, medidasPrenda, piezasDePrenda, acomodar } from '../lib/fabrica';
+import { TALLAS, SUPERIORES, INFERIORES, medidasPrenda, piezasDePrenda, acomodar, acomodarCompacto } from '../lib/fabrica';
 import type { Talla, Superior, Inferior, Pieza } from '../lib/fabrica';
 
 const CLAVE = 'fabrica_costos_v1';
@@ -49,7 +49,11 @@ export default function FichaCosto() {
       for (const it of piezasDePrenda(sup, inf, t)) items.push({ pieza: it.pieza, cantidad: it.cantidad * q });
     }
     if (!prendas || !items.length) return null;
-    const hoja = acomodar(items, Math.max(p.anchoRollo, 40));
+    const ancho = Math.max(p.anchoRollo, 40);
+    const filas = acomodar(items, ancho);
+    const compacta = acomodarCompacto(items, ancho);
+    const hoja = compacta.alto < filas.alto ? compacta : { ...filas, colocadas: filas.colocadas.map(c => ({ ...c, rot: false })) };
+    const ahorro = Math.max(0, (1 - hoja.alto / filas.alto) * 100);
     const areaPiezas = hoja.colocadas.reduce((s, c) => s + c.pieza.w * c.pieza.h * 0.78, 0); // 0.78: la pieza real ocupa ~78% de su caja
     const metros = (hoja.alto / 100) * (1 + p.merma / 100);
     const aprov = Math.min(100, (areaPiezas / (hoja.ancho * hoja.alto)) * 100);
@@ -62,7 +66,7 @@ export default function FichaCosto() {
     const otros = base * (p.otrosPct / 100);
     const costo = base + otros;
     const precio = (m: number) => costo * (1 + m / 100);
-    return { hoja, prendas, metros, metrosPrenda, aprov, tela, papel, calandra, mano, otros, costo, detal: precio(p.margenDetal), mayor: precio(p.margenMayor) };
+    return { hoja, ahorro, prendas, metros, metrosPrenda, aprov, tela, papel, calandra, mano, otros, costo, detal: precio(p.margenDetal), mayor: precio(p.margenMayor) };
   }, [lote, sup, inf, p]);
 
   const guardarCosto = async () => {
@@ -146,10 +150,10 @@ export default function FichaCosto() {
               <svg className="fc-tizada" viewBox={`0 0 ${calc.hoja.ancho} ${Math.min(calc.hoja.alto, 260)}`} preserveAspectRatio="xMidYMin meet">
                 <rect width={calc.hoja.ancho} height={Math.min(calc.hoja.alto, 260)} fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" />
                 {calc.hoja.colocadas.map((c, i) => (
-                  <path key={i} transform={`translate(${c.x} ${c.y})`} d={c.pieza.d} fill="#fbcfe8" fillOpacity="0.7" stroke="#be185d" strokeWidth="0.4" />
+                  <path key={i} transform={c.rot ? `translate(${c.x + c.pieza.h} ${c.y}) rotate(90)` : `translate(${c.x} ${c.y})`} d={c.pieza.d} fill="#fbcfe8" fillOpacity="0.7" stroke="#be185d" strokeWidth="0.4" />
                 ))}
               </svg>
-              <p className="fb-nota">{calc.hoja.alto > 260 ? `Se muestran los primeros 2,6 m de ${(calc.hoja.alto / 100).toFixed(1)} m. ` : ''}El aprovechamiento es un estimado según el tamaño de las piezas; sirve para comparar lotes y rollos.</p>
+              <p className="fb-nota">{calc.ahorro > 0.5 ? `Acomodo compacto: ${calc.ahorro.toFixed(0)}% menos tela que por filas. ` : ''}{calc.hoja.alto > 260 ? `Se muestran los primeros 2,6 m de ${(calc.hoja.alto / 100).toFixed(1)} m. ` : ''}El aprovechamiento es un estimado según el tamaño de las piezas; sirve para comparar lotes y rollos.</p>
 
               <h3>Pre-costo por prenda</h3>
               <table className="fc-tabla"><tbody>
