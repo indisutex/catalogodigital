@@ -11,6 +11,7 @@ import {
 
 type VisorT = import('../lib/fabrica3d').Visor3D;
 const ProduccionFabrica = lazy(() => import('../components/ProduccionFabrica'));
+const FichaCosto = lazy(() => import('../components/FichaCosto'));
 
 const COLORES = ['#ffffff', '#fce7f3', '#fde68a', '#bfdbfe', '#bbf7d0', '#e9d5ff', '#fecaca', '#111827'];
 
@@ -27,7 +28,7 @@ function leerArchivo(f: File): Promise<string> {
 
 export default function Fabrica() {
   useEscalaPortal(0.9);
-  const [tab, setTab] = useState<'probador' | 'calandra' | 'produccion'>('probador');
+  const [tab, setTab] = useState<'probador' | 'calandra' | 'ficha' | 'produccion'>('probador');
   const [sup, setSup] = useState<Superior>('camiseta_corta');
   const [inf, setInf] = useState<Inferior>('short');
   const [talla, setTalla] = useState<Talla>('M');
@@ -213,12 +214,13 @@ export default function Fabrica() {
         <div className="fb-tabs">
           <button className={tab === 'probador' ? 'on' : ''} onClick={() => setTab('probador')}>Probador</button>
           <button className={tab === 'calandra' ? 'on' : ''} onClick={() => setTab('calandra')}>Plantilla para calandra</button>
+          <button className={tab === 'ficha' ? 'on' : ''} onClick={() => setTab('ficha')}>Ficha y costo</button>
           <button className={tab === 'produccion' ? 'on' : ''} onClick={() => setTab('produccion')}>Producción</button>
         </div>
 
         {error && <div className="fb-error" role="alert">{error}</div>}
 
-        {tab === 'produccion' ? <Suspense fallback={<p className="fb-nota">Cargando…</p>}><ProduccionFabrica /></Suspense> : (
+        {tab === 'produccion' ? <Suspense fallback={<p className="fb-nota">Cargando…</p>}><ProduccionFabrica /></Suspense> : tab === 'ficha' ? <Suspense fallback={<p className="fb-nota">Cargando…</p>}><FichaCosto /></Suspense> : (
         <section className="fb-grid">
           <aside className="fb-card fb-panel">
             <h3>1 · Diseño</h3>
