@@ -49,7 +49,7 @@ app.get('/manifest.json', (req, res) => {
     lovely: '#d561ff'
   };
 
-  const name = req.query.name || KNOWN_STORE_NAMES[cleanTenant] || (cleanTenant ? cleanTenant.charAt(0).toUpperCase() + cleanTenant.slice(1).replace(/_/g, ' ') : 'Catálogo Digital');
+  const name = req.query.name || KNOWN_STORE_NAMES[cleanTenant] || (cleanTenant ? cleanTenant.charAt(0).toUpperCase() + cleanTenant.slice(1).replace(/_/g, ' ') : 'Indisutex');
   const color = req.query.color || req.query.theme || KNOWN_STORE_COLORS[cleanTenant] || '#6366f1';
   const icon = req.query.icon || KNOWN_STORE_LOGOS[cleanTenant] || '/indisutex-logo.png';
   const appPath = cleanTenant ? `/${cleanTenant}` : '/';
@@ -62,29 +62,27 @@ app.get('/manifest.json', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.json({
     id: appPath,
-    name: `${name} — Catálogo Digital`,
+    name: name === 'Indisutex' ? 'Catálogo Digital — Indisutex' : `${name} — Catálogo Digital`,
     short_name: name.length > 35 ? name.substring(0, 35).trim() : name,
-    description: `Catálogo Digital e Interactivo de ${name}`,
+    description: `Catálogo digital de pijamas y ropa al por mayor de ${name}. Haz tus pedidos fácil.`,
+    lang: 'es-CO',
+    categories: ['shopping', 'business'],
     start_url: appPath,
     scope: appPath,
     display: 'standalone',
     orientation: 'portrait-primary',
     background_color: '#ffffff',
     theme_color: color,
-    icons: [
-      {
-        src: icon,
-        sizes: '192x192',
-        type: iconType,
-        purpose: 'any'
-      },
-      {
-        src: icon,
-        sizes: '512x512',
-        type: iconType,
-        purpose: 'any'
-      }
-    ]
+    icons: cleanTenant || req.query.icon
+      ? [
+          { src: icon, sizes: '192x192', type: iconType, purpose: 'any' },
+          { src: icon, sizes: '512x512', type: iconType, purpose: 'any' }
+        ]
+      : [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
   });
 });
 
@@ -128,6 +126,26 @@ if (process.env.SOCIAL_ENC_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     .then(m => m.iniciarPlanificador())
     .catch(e => console.error('Vigilante de redes no disponible:', e && e.message ? e.message : e));
 }
+
+// Verificación de la app de Android (Play Store) con el sitio.
+// Se configura con ANDROID_PACKAGE y ANDROID_SHA256 (varias huellas separadas por coma).
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  const paquete = process.env.ANDROID_PACKAGE || 'com.indisutex.catalogo';
+  const huellas = (process.env.ANDROID_SHA256 || '').split(',').map(x => x.trim()).filter(Boolean);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.json(huellas.length ? [{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: { namespace: 'android_app', package_name: paquete, sha256_cert_fingerprints: huellas }
+  }] : []);
+});
+
+// Política de privacidad (la pide Play Store)
+app.get(['/privacidad', '/privacidad/'], (req, res) => {
+  const f = path.join(__dirname, 'dist', 'privacidad.html');
+  if (fs.existsSync(f)) return res.sendFile(f);
+  res.status(404).send('Política no disponible');
+});
 
 // Servir archivos estáticos generados por Vite (carpeta dist)
 app.use(express.static(path.join(__dirname, 'dist')));

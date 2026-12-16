@@ -1,25 +1,20 @@
 {
+  "id": "/",
   "name": "Catálogo Digital — Indisutex",
   "short_name": "Indisutex",
-  "description": "Catálogo Digital e Interactivo de Indisutex",
-  "start_url": ".",
+  "description": "Catálogo digital de pijamas y ropa al por mayor. Haz tus pedidos fácil.",
+  "lang": "es-CO",
+  "dir": "ltr",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",
   "theme_color": "#6366f1",
+  "categories": ["shopping", "business"],
   "icons": [
-    {
-      "src": "/indisutex-logo.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/indisutex-logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
