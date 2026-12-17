@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { analizarImagen, detectarContorno, aMolde, cargarArchivo } from '../lib/digiflash';
+import type { Analisis, Contorno, MoldeDigital } from '../lib/digiflash';
 import { supabase } from '../lib/supabase';
 import { TALLAS, SUPERIORES, INFERIORES, medidasPrenda, piezasDePrenda, acomodar, acomodarCompacto } from '../lib/fabrica';
 import type { Talla, Superior, Inferior, Pieza } from '../lib/fabrica';
 
 const CLAVE = 'fabrica_costos_v1';
+const CLAVE_MOLDES = 'fabrica_moldes_v1';
 interface Params {
   anchoRollo: number; telaMetro: number; papelMetro: number; calandraMetro: number;
   corte: number; confeccion: number; insumos: number; otrosPct: number; margenDetal: number; margenMayor: number; merma: number;
@@ -30,6 +33,48 @@ export default function FichaCosto() {
   const [prodId, setProdId] = useState('');
   const [aviso, setAviso] = useState('');
 
+  // ── Moldes propios (foto) ──
+  const [moldes, setMoldes] = useState<MoldeDigital[]>(() => { try { return JSON.parse(localStorage.getItem(CLAVE_MOLDES) || '[]'); } catch { return []; } });
+  useEffect(() => { try { localStorage.setItem(CLAVE_MOLDES, JSON.stringify(moldes)); } catch { /* ignorar */ } }, [moldes]);
+  const [an, setAn] = useState<Analisis | null>(null);
+  const [umbral, setUmbral] = useState(128);
+  const [invertir, setInvertir] = useState(false);
+  const [anchoCm, setAnchoCm] = useState('');
+  const [nomMolde, setNomMolde] = useState('');
+  const [cantMolde, setCantMolde] = useState('1');
+  const [errMolde, setErrMolde] = useState('');
+  const vista = useRef<HTMLCanvasElement>(null);
+  const contorno: Contorno | null = useMemo(() => (an ? detectarContorno(an, umbral, invertir) : null), [an, umbral, invertir]);
+
+  const subirFoto = async (f?: File | null) => {
+    if (!f) return;
+    setErrMolde('');
+    try {
+      const a = analizarImagen(await cargarArchivo(f));
+      setAn(a); setUmbral(a.otsu); setInvertir(false);
+    } catch (e) { setErrMolde(e instanceof Error ? e.message : 'No se pudo leer la foto'); }
+  };
+  useEffect(() => {
+    const cv = vista.current; if (!cv || !an) return;
+    cv.width = an.ancho; cv.height = an.alto;
+    const ctx = cv.getContext('2d')!;
+    ctx.drawImage(an.canvas, 0, 0);
+    if (contorno) {
+      ctx.beginPath();
+      contorno.puntos.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(236,72,153,0.22)'; ctx.fill();
+      ctx.lineWidth = Math.max(2, an.ancho / 300); ctx.strokeStyle = '#be185d'; ctx.stroke();
+    }
+  }, [an, contorno]);
+  const agregarMolde = () => {
+    if (!contorno) { setErrMolde('No se detectó el molde. Prueba cambiar el umbral o "Invertir".'); return; }
+    const cm = Number(anchoCm.replace(',', '.'));
+    if (!(cm > 3 && cm < 300)) { setErrMolde('Escribe cuántos centímetros de ancho mide el molde en la foto (entre 3 y 300).'); return; }
+    setMoldes(l => [...l, aMolde(contorno, cm, nomMolde.trim(), Number(cantMolde) || 1)]);
+    setAn(null); setNomMolde(''); setAnchoCm(''); setErrMolde('');
+  };
+
   useEffect(() => {
     supabase.from('productos').select('id,nombre,referencia,costo,precio_detal,precio,precio_por_mayor,tenant_id').order('nombre').limit(2000)
       .then(({ data }) => setProds((data as Prod[]) || []), () => { /* sin conexión */ });
@@ -48,6 +93,7 @@ export default function FichaCosto() {
       prendas += q;
       for (const it of piezasDePrenda(sup, inf, t)) items.push({ pieza: it.pieza, cantidad: it.cantidad * q });
     }
+    for (const m of moldes) items.push({ pieza: { id: m.id, nombre: m.nombre, d: m.d, w: m.w, h: m.h, talla: 'M' }, cantidad: m.cantidad * (prendas || 0) });
     if (!prendas || !items.length) return null;
     const ancho = Math.max(p.anchoRollo, 40);
     const filas = acomodar(items, ancho);
@@ -67,7 +113,7 @@ export default function FichaCosto() {
     const costo = base + otros;
     const precio = (m: number) => costo * (1 + m / 100);
     return { hoja, ahorro, prendas, metros, metrosPrenda, aprov, tela, papel, calandra, mano, otros, costo, detal: precio(p.margenDetal), mayor: precio(p.margenMayor) };
-  }, [lote, sup, inf, p]);
+  }, [lote, sup, inf, p, moldes]);
 
   const guardarCosto = async () => {
     if (!prod || !calc) return;
@@ -114,7 +160,34 @@ export default function FichaCosto() {
           </div>
         </div>
         <div className="fb-card fc-bloque">
-          <h3>2 · Tela y costos</h3>
+          <h3>2 · Moldes propios (foto)</h3>
+          <p className="fb-nota" style={{ marginTop: 0 }}>Pon el molde de papel sobre un fondo liso de otro color, tómale una foto de frente y súbela. Se detecta el contorno y se pasa a centímetros.</p>
+          <label className="fb-link" style={{ cursor: 'pointer' }}>
+            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { subirFoto(e.target.files?.[0]); e.target.value = ''; }} />
+            Subir foto de un molde
+          </label>
+          {an && (
+            <div style={{ marginTop: 10 }}>
+              <canvas ref={vista} className="fc-foto" />
+              <label className="fc-campo"><span>Umbral de detección</span><div><input type="range" min={5} max={250} value={umbral} onChange={e => setUmbral(Number(e.target.value))} /></div></label>
+              <label className="fb-link"><input type="checkbox" checked={invertir} onChange={e => setInvertir(e.target.checked)} /> Invertir (el molde es lo claro)</label>
+              <label className="fc-campo"><span>Ancho real del molde en la foto</span><div><input inputMode="decimal" value={anchoCm} placeholder="Ej. 52" onChange={e => setAnchoCm(e.target.value)} /><em>cm</em></div></label>
+              <label className="fc-campo"><span>Nombre de la pieza</span><div><input value={nomMolde} placeholder="Ej. Espalda" onChange={e => setNomMolde(e.target.value)} /></div></label>
+              <label className="fc-campo"><span>Cantidad por prenda</span><div><input inputMode="numeric" value={cantMolde} onChange={e => setCantMolde(e.target.value)} /></div></label>
+              <button className="fb-link" onClick={agregarMolde}>Agregar molde al lote</button>
+            </div>
+          )}
+          {errMolde && <p className="fb-nota" style={{ color: '#be123c' }}>{errMolde}</p>}
+          {moldes.length > 0 && (
+            <table className="fc-tabla"><tbody>
+              {moldes.map(m => (
+                <tr key={m.id}><td>{m.nombre} · {m.w.toFixed(0)}×{m.h.toFixed(0)} cm · {m.cantidad} por prenda</td><td><button className="fb-link" onClick={() => setMoldes(l => l.filter(x => x.id !== m.id))}>Quitar</button></td></tr>
+              ))}
+            </tbody></table>
+          )}
+        </div>
+        <div className="fb-card fc-bloque">
+          <h3>3 · Tela y costos</h3>
           {campo('anchoRollo', 'Ancho útil del rollo', 'cm')}
           {campo('telaMetro', 'Tela por metro', '$')}
           {campo('papelMetro', 'Papel de sublimación por metro', '$')}
@@ -229,6 +302,7 @@ const CSS = `
 .fc-kpis small{display:block;font-size:.7rem;color:#64748b}
 .fc-kpis b{font-size:1.05rem;font-weight:600;color:#0f172a}
 @media(max-width:560px){.fc-kpis{grid-template-columns:repeat(2,1fr)}}
+.fc-foto{width:100%;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:8px}
 .fc-acc{display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .fc-tizada{width:100%;max-height:420px;border-radius:12px;background:#fff}
 .fc-tabla{width:100%;border-collapse:collapse;font-size:.85rem}
