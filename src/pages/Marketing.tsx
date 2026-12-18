@@ -1,6 +1,7 @@
 // Marketing · Redes sociales: centraliza la creación, programación y cola de publicaciones
 // para Instagram, TikTok y Facebook, por marca. Las llaves de las redes NUNCA se guardan aquí:
 // la publicación real se activa cuando se conecta el proveedor en el servidor.
+import InvitarCatalogo from '../components/InvitarCatalogo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEscalaPortal } from '../lib/escalaPortal';
 import { LogosMarcas } from '../components/LogosMarcas';
@@ -117,7 +118,7 @@ export default function Marketing() {
   const [auth, setAuth] = useState(() => { try { return localStorage.getItem('mk_auth') === 'true'; } catch { return false; } });
   const [pin, setPin] = useState('');
   const [pinErr, setPinErr] = useState('');
-  const [tab, setTab] = useState<'publicar' | 'cola' | 'cuentas'>('publicar');
+  const [tab, setTab] = useState<'publicar' | 'cola' | 'cuentas' | 'invitar'>('publicar');
   const [marcas, setMarcas] = useState<Marca[]>(MARCAS_BASE);
   const [marca, setMarca] = useState<string>(MARCAS_BASE[0].id);
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
@@ -326,6 +327,7 @@ export default function Marketing() {
           <button className={`mk-tab ${tab === 'publicar' ? 'on' : ''}`} onClick={() => setTab('publicar')}>✍️ Publicar</button>
           <button className={`mk-tab ${tab === 'cola' ? 'on' : ''}`} onClick={() => setTab('cola')}>🗓️ Cola y calendario ({postsMarca.filter(p => p.estado === 'programado').length})</button>
           <button className={`mk-tab ${tab === 'cuentas' ? 'on' : ''}`} onClick={() => setTab('cuentas')}>🔗 Cuentas</button>
+          <button className={`mk-tab ${tab === 'invitar' ? 'on' : ''}`} onClick={() => setTab('invitar')}>📣 Invitar</button>
         </div>
       </div></div>
 
@@ -440,6 +442,8 @@ export default function Marketing() {
             </div>
           </>
         )}
+
+        {tab === 'invitar' && <InvitarCatalogo tenant={marcaAct.id} nombre={marcaAct.nombre} />}
 
         {tab === 'cuentas' && (
           <>

@@ -1,3 +1,4 @@
+import { obtenerOrigen, registrarVisita } from '../lib/origen';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { supabase, getTenantId, normalizeTenantId, findClosestTenant } from '../lib/supabase';
 import { updatePWAManifestAndIcons } from '../lib/pwa';
@@ -237,6 +238,8 @@ export default function MenuDigital() {
   const [typoModal, setTypoModal] = useState<{ rawSlug: string; targetName: string; canonicalSlug: string } | null>(null);
   const [countdown, setCountdown] = useState(5);
   const heroVideoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => { if (effectiveTenant) registrarVisita(effectiveTenant); }, [effectiveTenant]);
 
   useEffect(() => {
     async function checkTypo() {
@@ -2148,6 +2151,7 @@ export default function MenuDigital() {
           productos: productosProcesados,
           linea_whatsapp: numeroWhatsApp,
           tenant_id: effectiveTenant || getTenantId(),
+          origen: obtenerOrigen() || null,
           metodo_pago: metodoPagoStr,
           metodo_envio: metodoEnvioLabel,
           modalidad_pago: modalidadPago,
@@ -2163,7 +2167,7 @@ export default function MenuDigital() {
           console.warn('Insert pedido falló:', dbErr.message);
           // Reintento sin columnas opcionales por si alguna falta
           const pClean = { ...insertPayload };
-          delete pClean.cliente_cedula; delete pClean.cliente_email;
+          delete pClean.cliente_cedula; delete pClean.cliente_email; delete pClean.origen;
           delete pClean.metodo_pago; delete pClean.metodo_envio; delete pClean.modalidad_pago;
           delete pClean.metodo_recepcion; delete pClean.tipo_compra; delete pClean.departamento;
           const retry = await supabase.from('pedidos').insert(pClean).select('id').single();
