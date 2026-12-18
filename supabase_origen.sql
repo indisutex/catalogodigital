@@ -11,3 +11,5 @@ CREATE INDEX IF NOT EXISTS idx_visitas_catalogo ON public.visitas_catalogo (tena
 ALTER TABLE public.visitas_catalogo ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Permitir todo a visitas_catalogo" ON public.visitas_catalogo;
 CREATE POLICY "Permitir todo a visitas_catalogo" ON public.visitas_catalogo FOR ALL TO public USING (true) WITH CHECK (true);
+ALTER TABLE public.configuracion ADD COLUMN IF NOT EXISTS link_tiktok TEXT;
+ALTER TABLE public.configuracion ADD COLUMN IF NOT EXISTS link_kick TEXT;

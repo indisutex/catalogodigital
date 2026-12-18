@@ -19,6 +19,18 @@ export default function InvitarCatalogo({ tenant, nombre }: { tenant: string; no
   const [datos, setDatos] = useState<Record<string, Cuenta>>({});
   const [copiado, setCopiado] = useState('');
   const [qr, setQr] = useState('');
+  const [tt, setTt] = useState('');
+  const [kk, setKk] = useState('');
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    supabase.from('configuracion').select('link_tiktok,link_kick').eq('tenant_id', tenant).maybeSingle()
+      .then(({ data }) => { setTt((data?.link_tiktok as string) || ''); setKk((data?.link_kick as string) || ''); }, () => undefined);
+  }, [tenant]);
+  const guardarCuentas = async () => {
+    const { error } = await supabase.from('configuracion').update({ link_tiktok: tt.trim() || null, link_kick: kk.trim() || null }).eq('tenant_id', tenant);
+    setMsg(error ? 'No se pudo guardar: ' + error.message : 'Guardado. Ya se ve en el catálogo.');
+  };
 
   useEffect(() => {
     let vivo = true;
@@ -44,6 +56,18 @@ export default function InvitarCatalogo({ tenant, nombre }: { tenant: string; no
     <div className="mk-card">
       <h2 style={{ margin: '0 0 .2rem', fontSize: '1.15rem' }}>Invitar a {nombre}</h2>
       <p className="mk-sub" style={{ marginBottom: '1rem' }}>Cada red tiene su propio enlace. Así sabes cuánta gente llega de cada una y cuántos pedidos salen de ahí. Los últimos 30 días se muestran a la derecha.</p>
+      <div style={{ border: '1px solid #e2e8f0', borderRadius: 14, padding: '.8rem .9rem', background: '#fff', marginBottom: '1rem' }}>
+        <b style={{ fontWeight: 600, fontSize: '.9rem' }}>Cuentas que ven los clientes en el catálogo</b>
+        <p className="mk-sub" style={{ margin: '2px 0 8px' }}>Escribe el enlace o el usuario (por ejemplo @mimarca). Si dejas uno vacío, no se muestra ese botón.</p>
+        <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+          <input value={tt} onChange={e => setTt(e.target.value)} placeholder="TikTok: @usuario o enlace" style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px', font: "400 .85rem 'Poppins',system-ui,sans-serif" }} />
+          <input value={kk} onChange={e => setKk(e.target.value)} placeholder="Kick: usuario o enlace" style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px', font: "400 .85rem 'Poppins',system-ui,sans-serif" }} />
+        </div>
+        <div style={{ marginTop: 8, display: 'flex', gap: 12, alignItems: 'center' }}>
+          <button className="mk-link" style={{ color: '#4f46e5' }} onClick={guardarCuentas}>Guardar cuentas</button>
+          {msg && <span className="mk-sub">{msg}</span>}
+        </div>
+      </div>
       <div style={{ display: 'grid', gap: '.6rem' }}>
         {CANALES.map(c => {
           const d = datos[c.id] || { visitas: 0, pedidos: 0 };

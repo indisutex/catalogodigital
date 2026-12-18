@@ -1,3 +1,4 @@
+import InvitarRedes from '../components/InvitarRedes';
 import { obtenerOrigen, registrarVisita } from '../lib/origen';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { supabase, getTenantId, normalizeTenantId, findClosestTenant } from '../lib/supabase';
@@ -3096,6 +3097,12 @@ export default function MenuDigital() {
             Lleva 6+
           </span>
         </div>
+
+        <InvitarRedes
+          nombre={mayoristaBranding?.nombre || configuracion?.nombre_negocio || 'nuestra marca'}
+          tiktok={(configuracion as any)?.link_tiktok || (configuracion as any)?.tiktok}
+          kick={(configuracion as any)?.link_kick}
+        />
 
         {/* Product List */}
         <div id="catalog-products-grid" className="menu-list">
